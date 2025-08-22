@@ -1,151 +1,182 @@
-const User = require('../model/User');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const User = require('../model/User');
 
 const signup = async (req, res, next) => {
-    const { name, email, password } = req.body;
-    let existingUSer;
-    try {
-        existingUSer = await User.findOne({ email: email });
-    } catch (err) {
-        console.log(err);
+  const { name, email, password, role } = req.body;
+
+  if (!['entrepreneur', 'investor'].includes(role)) {
+    return res.status(400).json({ message: 'Invalid role. Must be entrepreneur or investor' });
+  }
+
+  try {
+    const existingUser = await User.findOne({ email });
+    if (existingUser) {
+      return res.status(400).json({ message: 'User already exists! Login instead' });
     }
 
-    if (existingUSer) {
-        return res.status(400).json({ message: 'user already exits! login instead' });
-    }
-
-    const hashedPassword = bcrypt.hashSync(password);
+    const hashedPassword = bcrypt.hashSync(password, 10);
     const user = new User({
-        name,
-        email,
-        password: hashedPassword
+      name,
+      email,
+      password: hashedPassword,
+      role,
+      subscriptionActive: false,
     });
 
-    try {
-        await user.save();
-    } catch (err) {
-        console.log(err)
+    // Mock payment check
+    const paymentAmount = role === 'entrepreneur' ? 200000 : 500000; // In paise
+    user.subscriptionActive = true;
+    if (role === 'entrepreneur') {
+      user.subscriptionEnd = new Date();
+      user.subscriptionEnd.setFullYear(user.subscriptionEnd.getFullYear() + 1);
+    } else {
+      user.investmentMade = false;
     }
 
-    return res.status(201).json({ message: user })
-}
+    await user.save();
 
-const login = async (req, res, next) => {
-    const { email, password } = req.body;
-    let existingUSer;
-    try {
-        existingUSer = await User.findOne({ email: email });
-    } catch (err) {
-        return new Error(err);
-    }
-    if (!existingUSer) {
-        return res.status(400).json({ message: "user not found . signup" });
-    }
-    const isPasswordCorrect = bcrypt.compareSync(password, existingUSer.password);
-
-    if (!isPasswordCorrect) {
-        return res.status(400).json({ message: "invaild email / password" })
-    }
-    const token = jwt.sign({ id: existingUSer._id }, process.env.JWT_SECRET_KEY, {
-        expiresIn: '35s',
+    const token = jwt.sign({ id: user._id, role }, process.env.JWT_SECRET_KEY, {
+      expiresIn: '1h',
     });
 
-    if(req.cookies[`${existingUSer.__id}`]){
-        req.cookies[`${existingUser.__id}`] = ""
-    }
-    console.log("generated token \n",token)
-    res.cookie(String(existingUSer._id), token, {
-        path: '/',
-        expires: new Date(Date.now() + 1000 * 30),
-        httpOnly: true,
-        sameSite: 'lax',
-    })
-    return res.status(200).json({ message: "succesfully login", user: existingUSer, token })
-}
-
-const verifyToken = (req, res, next) => {
-    const cookies = req.headers.cookie;
-    const token = cookies.split("=")[1];
-    console.log(token)
-    // const headers = req.headers['authorization'];
-    // console.log(headers)
-    // const token = headers.split(" ")[1];
-    if (!token) {
-        res.status(404).json({ message: "No token found" })
-    }
-    jwt.verify(String(token), process.env.JWT_SECRET_KEY, (err, user) => {
-        if (err) {
-            res.status(400).json({ message: "Invalid Token" })
-        }
-        console.log(user.id);
-        req.id = user.id;
+    res.cookie(String(user._id), token, {
+      path: '/',
+      expires: new Date(Date.now() + 1000 * 60 * 60),
+      httpOnly: true,
+      sameSite: 'lax',
     });
-    next();
+
+    return res.status(201).json({
+      message: 'Successfully signed up',
+      user: { id: user._id, email, name, role },
+      token,
+    });
+  } catch (err) {
+    console.error('Signup error:', err);
+    return res.status(500).json({ message: 'Server error' });
+  }
 };
 
+const login = async (req, res, next) => {
+  const { email, password } = req.body;
+  try {
+    const existingUser = await User.findOne({ email });
+    if (!existingUser) return res.status(400).json({ message: 'User not found. Signup' });
+
+    const isPasswordCorrect = bcrypt.compareSync(password, existingUser.password);
+    if (!isPasswordCorrect) return res.status(400).json({ message: 'Invalid email/password' });
+
+    const token = jwt.sign({ id: existingUser._id, role: existingUser.role }, process.env.JWT_SECRET_KEY, {
+      expiresIn: '1h',
+    });
+
+    if (req.cookies[`${existingUser._id}`]) {
+      req.cookies[`${existingUser._id}`] = '';
+    }
+
+    res.cookie(String(existingUser._id), token, {
+      path: '/',
+      expires: new Date(Date.now() + 1000 * 60 * 60),
+      httpOnly: true,
+      sameSite: 'lax',
+    });
+
+    return res.status(200).json({
+      message: 'Successfully logged in',
+      user: { id: existingUser._id, email: existingUser.email, role: existingUser.role, name: existingUser.name },
+      token,
+    });
+  } catch (err) {
+    console.error('Login error:', err);
+    return res.status(500).json({ message: 'Server error' });
+  }
+};
+
+const verifyToken = (req, res, next) => {
+  const cookies = req.headers.cookie;
+  if (!cookies) return res.status(404).json({ message: 'No token found' });
+
+  const token = cookies
+    .split('; ')
+    .find((row) => row.includes('='))
+    ?.split('=')[1];
+  if (!token) return res.status(404).json({ message: 'No token found' });
+
+  jwt.verify(String(token), process.env.JWT_SECRET_KEY, (err, user) => {
+    if (err) return res.status(400).json({ message: 'Invalid token' });
+    req.id = user.id;
+    req.role = user.role;
+    next();
+  });
+};
 
 const getUser = async (req, res, next) => {
-    const userId = req.id;
-    let user;
-    try {
-        user = await User.findById(userId, "-password");
-    } catch (err) {
-        return new Error(err)
-    }
-    if (!user) {
-        return res.status(404).json({ message: "user not found" });
-    }
+  const userId = req.id;
+  try {
+    const user = await User.findById(userId, '-password');
+    if (!user) return res.status(404).json({ message: 'User not found' });
     return res.status(200).json({ user });
-}
+  } catch (err) {
+    console.error('Get user error:', err);
+    return res.status(500).json({ message: 'Server error' });
+  }
+};
 
-const refreshToken = (req,res,next) => {
-    const cookies = req.headers.cookie;
-    const prevToken = cookies.split("=")[1];
-    if(!prevToken) {
-        return res.status(400).json({message: "couldnot find token"})
-    }
-    jwt.verify(String(prevToken), process.env.JWT_SECRET_KEY, (err, user)=> {
-        if(err) {
-            console.log(err);
-            return res.status(403).json({message: "Authentication failed"})
-        }
-        res.clearCookie(`${user.id}`);
-        req.cookies[`${user.id}`] ="";
+const refreshToken = (req, res, next) => {
+  const cookies = req.headers.cookie;
+  if (!cookies) return res.status(400).json({ message: 'Could not find token' });
 
-        const token = jwt.sign({id: user.id}, process.env.JWT_SECRET_KEY,{
-            expiresIn: '35s',
-        })
-        console.log("regenerated Token\n", token)
+  const prevToken = cookies
+    .split('; ')
+    .find((row) => row.includes('='))
+    ?.split('=')[1];
+  if (!prevToken) return res.status(400).json({ message: 'Could not find token' });
 
-        res.cookie(String(user.id), token, {
-            path: '/',
-            expires: new Date(Date.now() + 1000 * 30),
-            httpOnly: true,
-            sameSite: 'lax',
-        });
+  jwt.verify(String(prevToken), process.env.JWT_SECRET_KEY, (err, user) => {
+    if (err) return res.status(403).json({ message: 'Authentication failed' });
 
-        req.id = user.id;
-        next();
+    res.clearCookie(String(user.id), { path: '/', httpOnly: true, sameSite: 'lax' });
+    req.cookies[`${user.id}`] = '';
+
+    const token = jwt.sign({ id: user.id, role: user.role }, process.env.JWT_SECRET_KEY, {
+      expiresIn: '1h',
     });
-} 
 
-const logout  = (req,res,next)=> {
-    const cookies = req.headers.cookie;
-    const prevToken = cookies.split("=")[1];
-    if(!prevToken) {
-        return res.status(400).json({message: "couldnot find token"})
-    }
-    jwt.verify(String(prevToken), process.env.JWT_SECRET_KEY, (err, user)=> {
-        if(err) {
-            console.log(err);
-            return res.status(403).json({message: "Authentication failed"})
-        }
-        res.clearCookie(`${user.id}`);
-        req.cookies[`${user.id}`] ="";
-        return res.status(200).json({message: "successfully logged out"})
+    res.cookie(String(user.id), token, {
+      path: '/',
+      expires: new Date(Date.now() + 1000 * 60 * 60),
+      httpOnly: true,
+      sameSite: 'lax',
     });
-}
+
+    req.id = user.id;
+    req.role = user.role;
+    next();
+  });
+};
+
+const logout = (req, res, next) => {
+  const cookies = req.headers.cookie;
+  if (!cookies) return res.status(400).json({ message: 'Could not find token' });
+
+  const prevToken = cookies
+    .split('; ')
+    .find((row) => row.includes('='))
+    ?.split('=')[1];
+  if (!prevToken) return res.status(400).json({ message: 'Could not find token' });
+
+  jwt.verify(String(prevToken), process.env.JWT_SECRET_KEY, (err, user) => {
+    if (err) {
+      console.error('Logout token verification error:', err);
+      return res.status(403).json({ message: 'Authentication failed' });
+    }
+
+    res.clearCookie(String(user.id), { path: '/', httpOnly: true, sameSite: 'lax' });
+    req.cookies[`${user.id}`] = '';
+    return res.status(200).json({ message: 'Successfully logged out' });
+  });
+};
 
 exports.signup = signup;
 exports.login = login;

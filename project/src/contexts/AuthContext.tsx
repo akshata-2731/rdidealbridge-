@@ -1,87 +1,73 @@
-import React, { createContext, useContext, useState, ReactNode } from 'react';
-import { User, AuthState } from '../types';
+import React, { createContext, useContext, useState } from 'react';
+import axios from 'axios';
+import { useNavigate } from 'react-router-dom';
 
-const AuthContext = createContext<AuthState | null>(null);
+interface AuthContextType {
+  user: { id: string; email: string; name: string; role: string } | null;
+  isAuthenticated: boolean;
+  login: (email: string, password: string) => Promise<boolean>;
+  register: (name: string, email: string, password: string, role: string) => Promise<boolean>;
+  logout: () => Promise<boolean>;
+}
 
-// Mock users for demonstration
-const mockUsers: User[] = [
-  {
-    id: '1',
-    email: 'entrepreneur@example.com',
-    name: 'John Entrepreneur',
-    role: 'entrepreneur',
-    subscriptionStatus: 'active',
-    registrationDate: '2024-01-15'
-  },
-  {
-    id: '2',
-    email: 'investor@example.com',
-    name: 'Sarah Investor',
-    role: 'investor',
-    subscriptionStatus: 'active',
-    registrationDate: '2024-02-01'
-  }
-];
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(null);
+export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [user, setUser] = useState<AuthContextType['user']>(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const navigate = useNavigate();
 
-  const login = async (email: string, password: string, role: 'entrepreneur' | 'investor'): Promise<boolean> => {
-    // Mock authentication logic
-    const foundUser = mockUsers.find(u => u.email === email && u.role === role);
-    if (foundUser) {
-      setUser(foundUser);
-      setIsAuthenticated(true);
-      localStorage.setItem('user', JSON.stringify(foundUser));
-      return true;
+  const login = async (email: string, password: string) => {
+    try {
+      const response = await axios.post('http://localhost:5000/api/login', { email, password }, { withCredentials: true });
+      if (response.data.user) {
+        setUser(response.data.user);
+        setIsAuthenticated(true);
+        return true;
+      }
+      console.error('Login failed: No user data in response', response.data);
+      return false;
+    } catch (err: any) {
+      console.error('Login error:', err.response?.data || err.message);
+      throw new Error(err.response?.data?.message || 'Login failed. Please try again.');
     }
-    return false;
   };
 
-  const register = async (name: string, email: string, password: string, role: 'entrepreneur' | 'investor'): Promise<boolean> => {
-    // Mock registration logic
-    const newUser: User = {
-      id: Date.now().toString(),
-      email,
-      name,
-      role,
-      subscriptionStatus: 'pending',
-      registrationDate: new Date().toISOString().split('T')[0]
-    };
-    mockUsers.push(newUser);
-    setUser(newUser);
-    setIsAuthenticated(true);
-    localStorage.setItem('user', JSON.stringify(newUser));
-    return true;
-  };
-
-  const logout = () => {
-    setUser(null);
-    setIsAuthenticated(false);
-    localStorage.removeItem('user');
-  };
-
-  // Check for existing session on mount
-  React.useEffect(() => {
-    const savedUser = localStorage.getItem('user');
-    if (savedUser) {
-      const userData = JSON.parse(savedUser);
-      setUser(userData);
-      setIsAuthenticated(true);
+  const register = async (name: string, email: string, password: string, role: string) => {
+    try {
+      const response = await axios.post('http://localhost:5000/api/signup', { name, email, password, role }, { withCredentials: true });
+      if (response.data.user) {
+        setUser(response.data.user);
+        setIsAuthenticated(true);
+        return true;
+      }
+      console.error('Register failed: No user data in response', response.data);
+      return false;
+    } catch (err: any) {
+      console.error('Register error:', err.response?.data || err.message);
+      throw new Error(err.response?.data?.message || 'Registration failed. Please try again.');
     }
-  }, []);
+  };
 
-  const value: AuthState = {
-    user,
-    isAuthenticated,
-    login,
-    register,
-    logout
+  const logout = async () => {
+    try {
+      const response = await axios.get('http://localhost:5000/api/logout', { withCredentials: true });
+      if (response.status === 200) {
+        setUser(null);
+        setIsAuthenticated(false);
+        navigate('/login');
+        return true;
+      }
+      console.error('Logout failed: Unexpected response', response);
+      return false;
+    } catch (err: any) {
+      console.error('Logout error:', err.response?.data || err.message);
+      throw new Error(err.response?.data?.message || 'Logout failed. Please try again.');
+    }
   };
 
   return (
-    <AuthContext.Provider value={value}>
+    <AuthContext.Provider value={{ user, isAuthenticated, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   );
@@ -89,8 +75,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
+  if (!context) throw new Error('useAuth must be used within an AuthProvider');
   return context;
 };
