@@ -11,11 +11,12 @@ import ProjectList from './components/Projects/ProjectList';
 import ProjectDetail from './components/Projects/ProjectDetail';
 import CreateProject from './components/Projects/CreateProject';
 import Payment from './components/Payment/Payment';
+import AdminDashboard from './components/Admin/AdminDashboard';
 
 // Protected Route component
 const ProtectedRoute: React.FC<{ 
   children: React.ReactNode; 
-  role?: 'entrepreneur' | 'investor' 
+  role?: 'entrepreneur' | 'investor' | 'admin';
 }> = ({ children, role }) => {
   const { isAuthenticated, user } = useAuth();
   
@@ -41,7 +42,14 @@ const AppRoutes: React.FC = () => {
         <Route path="/payment" element={<Payment />} />
         <Route path="/projects" element={<ProjectList />} />
         <Route path="/project/:id" element={<ProjectDetail />} />
-        
+        <Route 
+          path="/admin-dashboard" 
+          element={
+            <ProtectedRoute role="admin">
+              <AdminDashboard />
+            </ProtectedRoute>
+          } 
+        />
         <Route 
           path="/entrepreneur-dashboard" 
           element={
@@ -50,7 +58,6 @@ const AppRoutes: React.FC = () => {
             </ProtectedRoute>
           } 
         />
-        
         <Route 
           path="/investor-dashboard" 
           element={
@@ -59,7 +66,6 @@ const AppRoutes: React.FC = () => {
             </ProtectedRoute>
           } 
         />
-        
         <Route 
           path="/create-project" 
           element={

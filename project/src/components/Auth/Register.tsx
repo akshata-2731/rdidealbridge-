@@ -9,7 +9,8 @@ const Register: React.FC = () => {
     email: '',
     password: '',
     confirmPassword: '',
-    role: 'entrepreneur' as 'entrepreneur' | 'investor',
+    role: 'entrepreneur' as 'entrepreneur' | 'investor' | 'admin',
+    adminCode: '',
   });
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
@@ -41,6 +42,12 @@ const Register: React.FC = () => {
       return;
     }
 
+    if (formData.role === 'admin' && formData.adminCode !== 'SECRET_ADMIN_CODE') {
+      setError('Invalid admin code');
+      setLoading(false);
+      return;
+    }
+
     try {
       await register(formData.name, formData.email, formData.password, formData.role);
     } catch (err: any) {
@@ -57,7 +64,16 @@ const Register: React.FC = () => {
   };
 
   const getPricing = () => {
-    return formData.role === 'entrepreneur' ? '₹2,000/year' : '₹5,000 (one-time)';
+    switch (formData.role) {
+      case 'entrepreneur':
+        return '₹2,000/year';
+      case 'investor':
+        return '₹5,000 (one-time)';
+      case 'admin':
+        return 'Free (Admin Access)';
+      default:
+        return '';
+    }
   };
 
   return (
@@ -90,16 +106,34 @@ const Register: React.FC = () => {
               >
                 <option value="entrepreneur">Entrepreneur</option>
                 <option value="investor">Investor</option>
+                <option value="admin">Admin (Restricted)</option>
               </select>
               <div className="mt-2 p-3 bg-blue-900 rounded-lg">
                 <div className="flex items-center space-x-2">
                   <CheckCircle className="w-4 h-4 text-yellow-400" />
                   <span className="text-sm font-medium text-yellow-400">
-                    {formData.role === 'entrepreneur' ? 'Entrepreneur Plan' : 'Investor Plan'}: {getPricing()}
+                    {formData.role === 'admin' ? 'Admin Access' : formData.role === 'entrepreneur' ? 'Entrepreneur Plan' : 'Investor Plan'}: {getPricing()}
                   </span>
                 </div>
               </div>
             </div>
+
+            {formData.role === 'admin' && (
+              <div>
+                <label htmlFor="adminCode" className="block text-sm font-medium text-blue-800 mb-1">
+                  Admin Code
+                </label>
+                <input
+                  id="adminCode"
+                  name="adminCode"
+                  type="text"
+                  value={formData.adminCode}
+                  onChange={handleChange}
+                  className="w-full px-3 py-2 border border-blue-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-800 focus:border-transparent text-blue-800"
+                  placeholder="Enter admin code"
+                />
+              </div>
+            )}
 
             <div>
               <label htmlFor="name" className="block text-sm font-medium text-blue-800 mb-1">

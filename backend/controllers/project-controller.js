@@ -1,4 +1,5 @@
-const Project = require('../models/project-model');
+const Project = require('../model/project-model');
+const mongoose = require('mongoose');
 
 const createProject = async (req, res) => {
   try {
@@ -79,9 +80,28 @@ const getProjects = async (req, res) => {
   }
 };
 
+const getDraftProjects = async (req, res) => {
+  try {
+    if (!req.user || req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'Only admins can view draft projects' });
+    }
+    const projects = await Project.find({ status: 'draft' })
+      .populate('creator', 'name email')
+      .sort({ createdAt: -1 });
+    res.status(200).json({ projects });
+  } catch (err) {
+    console.error('Get draft projects error:', err);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
 const getProjectById = async (req, res) => {
   try {
-    const project = await Project.findById(req.params.id).populate('creator', 'name email');
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ message: 'Invalid project ID' });
+    }
+    const project = await Project.findById(id).populate('creator', 'name email');
     if (!project) {
       return res.status(404).json({ message: 'Project not found' });
     }
@@ -102,6 +122,9 @@ const publishProject = async (req, res) => {
     if (role !== 'admin') {
       return res.status(403).json({ message: 'Only admins can publish projects' });
     }
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ message: 'Invalid project ID' });
+    }
     const project = await Project.findById(id);
     if (!project) {
       return res.status(404).json({ message: 'Project not found' });
@@ -115,4 +138,4 @@ const publishProject = async (req, res) => {
   }
 };
 
-module.exports = { createProject, getProjects, getProjectById, publishProject };
+module.exports = { createProject, getProjects, getDraftProjects, getProjectById, publishProject };

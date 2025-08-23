@@ -1,73 +1,112 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useState, useEffect } from 'react';
 import axios from 'axios';
-import { useNavigate } from 'react-router-dom';
+
+interface User {
+  id: string;
+  name: string;
+  email: string;
+  role: 'entrepreneur' | 'investor' | 'admin';
+}
 
 interface AuthContextType {
-  user: { id: string; email: string; name: string; role: string } | null;
+  user: User | null;
+  token: string | null;
   isAuthenticated: boolean;
-  login: (email: string, password: string) => Promise<boolean>;
-  register: (name: string, email: string, password: string, role: string) => Promise<boolean>;
+  login: (email: string, password: string) => Promise<void>;
+  register: (name: string, email: string, password: string, role: 'entrepreneur' | 'investor' | 'admin') => Promise<void>;
   logout: () => Promise<boolean>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<AuthContextType['user']>(null);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const navigate = useNavigate();
+  const [user, setUser] = useState<User | null>(null);
+  const [token, setToken] = useState<string | null>(null);
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+
+  useEffect(() => {
+    // Load token from localStorage on mount
+    const storedToken = localStorage.getItem('token');
+    if (storedToken) {
+      setToken(storedToken);
+      setIsAuthenticated(true);
+      // Fetch user data
+      axios
+        .get('http://localhost:5000/api/getUser', {
+          headers: { Authorization: `Bearer ${storedToken}` },
+          withCredentials: true,
+        })
+        .then((response) => {
+          setUser(response.data.user);
+        })
+        .catch((err) => {
+          console.error('Failed to fetch user:', err);
+          setToken(null);
+          setIsAuthenticated(false);
+          localStorage.removeItem('token');
+        });
+    }
+  }, []);
 
   const login = async (email: string, password: string) => {
     try {
-      const response = await axios.post('http://localhost:5000/api/login', { email, password }, { withCredentials: true });
-      if (response.data.user) {
-        setUser(response.data.user);
-        setIsAuthenticated(true);
-        return true;
-      }
-      console.error('Login failed: No user data in response', response.data);
-      return false;
+      const response = await axios.post(
+        'http://localhost:5000/api/login',
+        { email, password },
+        { withCredentials: true }
+      );
+      const { user, token } = response.data;
+      setUser(user);
+      setToken(token);
+      setIsAuthenticated(true);
+      localStorage.setItem('token', token);
     } catch (err: any) {
-      console.error('Login error:', err.response?.data || err.message);
-      throw new Error(err.response?.data?.message || 'Login failed. Please try again.');
+      console.error('Login error:', err);
+      throw new Error(err.response?.data?.message || 'Login failed');
     }
   };
 
-  const register = async (name: string, email: string, password: string, role: string) => {
+  const register = async (name: string, email: string, password: string, role: 'entrepreneur' | 'investor' | 'admin') => {
     try {
-      const response = await axios.post('http://localhost:5000/api/signup', { name, email, password, role }, { withCredentials: true });
-      if (response.data.user) {
-        setUser(response.data.user);
-        setIsAuthenticated(true);
-        return true;
-      }
-      console.error('Register failed: No user data in response', response.data);
-      return false;
+      const response = await axios.post(
+        'http://localhost:5000/api/signup',
+        { name, email, password, role },
+        { withCredentials: true }
+      );
+      const { user, token } = response.data;
+      setUser(user);
+      setToken(token);
+      setIsAuthenticated(true);
+      localStorage.setItem('token', token);
     } catch (err: any) {
-      console.error('Register error:', err.response?.data || err.message);
-      throw new Error(err.response?.data?.message || 'Registration failed. Please try again.');
+      console.error('Register error:', err);
+      throw new Error(err.response?.data?.message || 'Registration failed');
     }
   };
 
   const logout = async () => {
     try {
-      const response = await axios.get('http://localhost:5000/api/logout', { withCredentials: true });
-      if (response.status === 200) {
-        setUser(null);
-        setIsAuthenticated(false);
-        navigate('/login');
-        return true;
-      }
-      console.error('Logout failed: Unexpected response', response);
+      await axios.post(
+        'http://localhost:5000/api/logout',
+        {},
+        {
+          headers: { Authorization: `Bearer ${token}` },
+          withCredentials: true,
+        }
+      );
+      setUser(null);
+      setToken(null);
+      setIsAuthenticated(false);
+      localStorage.removeItem('token');
+      return true;
+    } catch (err) {
+      console.error('Logout error:', err);
       return false;
-    } catch (err: any) {
-      console.error('Logout error:', err.response?.data || err.message);
-      throw new Error(err.response?.data?.message || 'Logout failed. Please try again.');
     }
   };
 
   return (
-    <AuthContext.Provider value={{ user, isAuthenticated, login, register, logout }}>
+    <AuthContext.Provider value={{ user, token, isAuthenticated, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   );
@@ -75,6 +114,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
-  if (!context) throw new Error('useAuth must be used within an AuthProvider');
+  if (!context) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
   return context;
 };

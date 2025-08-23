@@ -17,7 +17,13 @@ const Login: React.FC = () => {
 
   useEffect(() => {
     if (isAuthenticated && user) {
-      navigate(user.role === 'entrepreneur' ? '/entrepreneur-dashboard' : '/investor-dashboard');
+      if (user.role === 'admin') {
+        navigate('/admin-dashboard');
+      } else if (user.role === 'entrepreneur') {
+        navigate('/entrepreneur-dashboard');
+      } else {
+        navigate('/investor-dashboard');
+      }
     }
   }, [user, isAuthenticated, navigate]);
 
