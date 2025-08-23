@@ -1,4 +1,4 @@
-const Project = require('../model/project-model');
+const Project = require('../models/project-model');
 
 const createProject = async (req, res) => {
   try {
@@ -92,4 +92,27 @@ const getProjectById = async (req, res) => {
   }
 };
 
-module.exports = { createProject, getProjects, getProjectById };
+const publishProject = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!req.user) {
+      return res.status(401).json({ message: 'Authentication required' });
+    }
+    const { role } = req.user;
+    if (role !== 'admin') {
+      return res.status(403).json({ message: 'Only admins can publish projects' });
+    }
+    const project = await Project.findById(id);
+    if (!project) {
+      return res.status(404).json({ message: 'Project not found' });
+    }
+    project.status = 'published';
+    await project.save();
+    res.status(200).json({ message: 'Project published successfully', project });
+  } catch (err) {
+    console.error('Publish project error:', err);
+    res.status(400).json({ message: err.message || 'Failed to publish project' });
+  }
+};
+
+module.exports = { createProject, getProjects, getProjectById, publishProject };
