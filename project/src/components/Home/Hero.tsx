@@ -1,11 +1,25 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Users, TrendingUp, Shield, Globe } from 'lucide-react';
+import aVideo from '../../assets/a.mp4';
 
 const Hero = () => {
   return (
-    <section className="relative bg-blue-800 text-white overflow-hidden">
-      <div className="absolute inset-0 bg-black opacity-20"></div>
+    <section className="relative text-white overflow-hidden">
+      {/* Background Video */}
+      <video
+        className="absolute inset-0 w-full h-full object-cover"
+        src={aVideo}
+        autoPlay
+        loop
+        muted
+        playsInline
+      />
+
+      {/* Dark Overlay */}
+      <div className="absolute inset-0 bg-black/40"></div>
+
+      {/* Content */}
       <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 lg:py-32">
         <div className="text-center max-w-4xl mx-auto">
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold leading-tight mb-8">
@@ -57,7 +71,7 @@ const Hero = () => {
           </div>
         </div>
       </div>
-      
+
       {/* Decorative elements */}
       <div className="absolute top-0 right-0 w-64 h-64 bg-yellow-400 rounded-full opacity-10 -translate-y-32 translate-x-32"></div>
       <div className="absolute bottom-0 left-0 w-96 h-96 bg-white rounded-full opacity-10 translate-y-48 -translate-x-48"></div>
