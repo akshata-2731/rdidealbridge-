@@ -12,7 +12,7 @@ import ProjectDetail from './components/Projects/ProjectDetail';
 import CreateProject from './components/Projects/CreateProject';
 import Payment from './components/Payment/Payment';
 import AdminDashboard from './components/Admin/AdminDashboard';
-
+import Footer from './components/Home/Footer';
 // Protected Route component
 const ProtectedRoute: React.FC<{ 
   children: React.ReactNode; 
