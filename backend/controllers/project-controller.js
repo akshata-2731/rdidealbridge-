@@ -1,0 +1,95 @@
+const Project = require('../model/project-model');
+
+const createProject = async (req, res) => {
+  try {
+    const {
+      title,
+      industry,
+      description,
+      shortDescription,
+      mvpStatus,
+      fundingAsk,
+      stage,
+      teamSize,
+      marketAnalysis,
+      financialProjections,
+      tags,
+    } = req.body;
+
+    if (!req.user) {
+      return res.status(401).json({ message: 'Authentication required' });
+    }
+
+    const { id: userId, role } = req.user;
+
+    if (role !== 'entrepreneur') {
+      return res.status(403).json({ message: 'Only entrepreneurs can create projects' });
+    }
+
+    // Input validation
+    if (!title || !industry || !description || !shortDescription || !fundingAsk || !stage || !teamSize) {
+      return res.status(400).json({ message: 'Missing required fields' });
+    }
+
+    if (isNaN(Number(fundingAsk)) || Number(fundingAsk) < 0) {
+      return res.status(400).json({ message: 'Invalid funding ask amount' });
+    }
+
+    if (isNaN(Number(teamSize)) || Number(teamSize) < 1) {
+      return res.status(400).json({ message: 'Invalid team size' });
+    }
+
+    if (shortDescription.length > 150) {
+      return res.status(400).json({ message: 'Short description must be under 150 characters' });
+    }
+
+    const project = new Project({
+      title,
+      industry,
+      description,
+      shortDescription,
+      mvpStatus: mvpStatus || 'concept',
+      fundingAsk: Number(fundingAsk),
+      stage: stage || 'idea',
+      teamSize: Number(teamSize),
+      marketAnalysis: marketAnalysis || '',
+      financialProjections: financialProjections || '',
+      tags: Array.isArray(tags) ? tags.map(tag => tag.trim()) : [],
+      creator: userId,
+      status: 'draft',
+    });
+
+    await project.save();
+    res.status(201).json({ message: 'Project created successfully', project });
+  } catch (err) {
+    console.error('Create project error:', err);
+    res.status(400).json({ message: err.message || 'Failed to create project' });
+  }
+};
+
+const getProjects = async (req, res) => {
+  try {
+    const projects = await Project.find({ status: 'published' })
+      .populate('creator', 'name email')
+      .sort({ createdAt: -1 });
+    res.status(200).json({ projects });
+  } catch (err) {
+    console.error('Get projects error:', err);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+const getProjectById = async (req, res) => {
+  try {
+    const project = await Project.findById(req.params.id).populate('creator', 'name email');
+    if (!project) {
+      return res.status(404).json({ message: 'Project not found' });
+    }
+    res.status(200).json({ project });
+  } catch (err) {
+    console.error('Get project error:', err);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+module.exports = { createProject, getProjects, getProjectById };

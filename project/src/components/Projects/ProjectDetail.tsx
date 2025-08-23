@@ -1,17 +1,41 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { mockProjects } from '../../data/mockData';
 import { ArrowLeft, Users, Calendar, TrendingUp, Target, Star, MapPin, Globe, Mail, Phone } from 'lucide-react';
+import axios from 'axios';
 
 const ProjectDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
-  const project = mockProjects.find(p => p.id === id);
+  const [project, setProject] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  if (!project) {
+  useEffect(() => {
+    const fetchProject = async () => {
+      try {
+        const response = await axios.get(`http://localhost:5000/api/projects/${id}`);
+        setProject(response.data.project);
+        setLoading(false);
+      } catch (err: any) {
+        setError(err.response?.data?.message || 'Failed to load project');
+        setLoading(false);
+      }
+    };
+    fetchProject();
+  }, [id]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+      </div>
+    );
+  }
+
+  if (error || !project) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
-          <h1 className="text-2xl font-bold text-gray-900 mb-4">Project not found</h1>
+          <h1 className="text-2xl font-bold text-gray-900 mb-4">{error || 'Project not found'}</h1>
           <Link to="/projects" className="text-blue-600 hover:text-blue-700">
             Back to projects
           </Link>
@@ -43,7 +67,6 @@ const ProjectDetail: React.FC = () => {
   return (
     <div className="min-h-screen bg-gray-50 py-8">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Header */}
         <div className="mb-8">
           <Link
             to="/projects"
@@ -97,7 +120,7 @@ const ProjectDetail: React.FC = () => {
               </div>
               <div className="text-center">
                 <Calendar className="w-8 h-8 text-purple-600 mx-auto mb-2" />
-                <div className="text-2xl font-bold text-gray-900">{project.createdDate}</div>
+                <div className="text-2xl font-bold text-gray-900">{new Date(project.createdAt).toLocaleDateString()}</div>
                 <div className="text-sm text-gray-600">Created</div>
               </div>
               <div className="text-center">
@@ -109,17 +132,13 @@ const ProjectDetail: React.FC = () => {
           </div>
         </div>
 
-        {/* Content */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Main Content */}
           <div className="lg:col-span-2 space-y-8">
-            {/* Description */}
             <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
               <h2 className="text-xl font-semibold text-gray-900 mb-4">Project Description</h2>
               <p className="text-gray-700 leading-relaxed">{project.description}</p>
             </div>
 
-            {/* Market Analysis */}
             {project.marketAnalysis && (
               <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
                 <h2 className="text-xl font-semibold text-gray-900 mb-4">Market Analysis</h2>
@@ -127,7 +146,6 @@ const ProjectDetail: React.FC = () => {
               </div>
             )}
 
-            {/* Financial Projections */}
             {project.financialProjections && (
               <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
                 <h2 className="text-xl font-semibold text-gray-900 mb-4">Financial Projections</h2>
@@ -135,11 +153,10 @@ const ProjectDetail: React.FC = () => {
               </div>
             )}
 
-            {/* Tags */}
             <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
               <h2 className="text-xl font-semibold text-gray-900 mb-4">Technologies & Keywords</h2>
               <div className="flex flex-wrap gap-2">
-                {project.tags.map((tag, index) => (
+                {project.tags.map((tag: string, index: number) => (
                   <span
                     key={index}
                     className="px-3 py-1 bg-gray-100 text-gray-800 rounded-full text-sm font-medium"
@@ -151,16 +168,14 @@ const ProjectDetail: React.FC = () => {
             </div>
           </div>
 
-          {/* Sidebar */}
           <div className="space-y-8">
-            {/* Entrepreneur Info */}
             <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
               <h2 className="text-xl font-semibold text-gray-900 mb-4">Entrepreneur</h2>
               <div className="text-center mb-4">
                 <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-3">
                   <Users className="w-8 h-8 text-blue-600" />
                 </div>
-                <h3 className="font-semibold text-gray-900">{project.entrepreneurName}</h3>
+                <h3 className="font-semibold text-gray-900">{project.creator.name}</h3>
                 <p className="text-sm text-gray-600">Project Lead</p>
               </div>
               
@@ -187,7 +202,6 @@ const ProjectDetail: React.FC = () => {
               </div>
             </div>
 
-            {/* Project Timeline */}
             <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
               <h2 className="text-xl font-semibold text-gray-900 mb-4">Timeline</h2>
               <div className="space-y-4">
@@ -195,14 +209,14 @@ const ProjectDetail: React.FC = () => {
                   <div className="w-3 h-3 bg-green-500 rounded-full mr-3"></div>
                   <div>
                     <div className="font-medium text-gray-900">Project Created</div>
-                    <div className="text-sm text-gray-600">{project.createdDate}</div>
+                    <div className="text-sm text-gray-600">{new Date(project.createdAt).toLocaleDateString()}</div>
                   </div>
                 </div>
                 <div className="flex items-center">
                   <div className="w-3 h-3 bg-green-500 rounded-full mr-3"></div>
                   <div>
                     <div className="font-medium text-gray-900">Last Updated</div>
-                    <div className="text-sm text-gray-600">{project.lastUpdated}</div>
+                    <div className="text-sm text-gray-600">{new Date(project.updatedAt).toLocaleDateString()}</div>
                   </div>
                 </div>
                 <div className="flex items-center">
@@ -215,7 +229,6 @@ const ProjectDetail: React.FC = () => {
               </div>
             </div>
 
-            {/* Investment Details */}
             <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
               <h2 className="text-xl font-semibold text-gray-900 mb-4">Investment Details</h2>
               <div className="space-y-3">

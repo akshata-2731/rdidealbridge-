@@ -93,23 +93,44 @@ const login = async (req, res, next) => {
   }
 };
 
-const verifyToken = (req, res, next) => {
-  const cookies = req.headers.cookie;
-  if (!cookies) return res.status(404).json({ message: 'No token found' });
+const verifyToken = async (req, res, next) => {
+  try {
+    let token;
 
-  const token = cookies
-    .split('; ')
-    .find((row) => row.includes('='))
-    ?.split('=')[1];
-  if (!token) return res.status(404).json({ message: 'No token found' });
+    // 1. Check Authorization header (recommended way)
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith("Bearer ")) {
+      token = authHeader.split(" ")[1];
+    }
 
-  jwt.verify(String(token), process.env.JWT_SECRET_KEY, (err, user) => {
-    if (err) return res.status(400).json({ message: 'Invalid token' });
-    req.id = user.id;
-    req.role = user.role;
+    // 2. If not in header, check cookies
+    if (!token && req.cookies) {
+      const cookieKeys = Object.keys(req.cookies);
+      if (cookieKeys.length > 0) {
+        token = req.cookies[cookieKeys[0]]; // first cookie value (since you stored under userId)
+      }
+    }
+
+    if (!token) {
+      return res.status(401).json({ message: "No token provided" });
+    }
+
+    // ✅ Use the SAME secret you used in signup/login
+    const decoded = jwt.verify(token, process.env.JWT_SECRET_KEY);
+
+    const user = await User.findById(decoded.id).select("name email role");
+    if (!user) {
+      return res.status(401).json({ message: "User not found" });
+    }
+
+    req.user = { id: user._id, role: user.role, email: user.email, name: user.name };
     next();
-  });
+  } catch (err) {
+    console.error("Token verification error:", err);
+    res.status(401).json({ message: "Invalid or expired token" });
+  }
 };
+
 
 const getUser = async (req, res, next) => {
   const userId = req.id;

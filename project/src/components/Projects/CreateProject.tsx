@@ -1,9 +1,15 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Save, Plus, X } from 'lucide-react';
-import { industries, stages, mvpStatuses } from '../../data/mockData';
+import { useAuth } from '../../contexts/AuthContext';
+import axios from 'axios';
+
+const industries = ['Technology', 'Healthcare', 'Finance', 'Education', 'Energy', 'Retail', 'Other'];
+const stages = ['idea', 'prototype', 'mvp', 'growth'];
+const mvpStatuses = ['concept', 'prototype', 'beta', 'launched'];
 
 const CreateProject: React.FC = () => {
+  const { user } = useAuth();
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
     title: '',
@@ -16,9 +22,8 @@ const CreateProject: React.FC = () => {
     teamSize: '',
     marketAnalysis: '',
     financialProjections: '',
-    tags: [] as string[]
+    tags: [] as string[],
   });
-  
   const [currentTag, setCurrentTag] = useState('');
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
   const [loading, setLoading] = useState(false);
@@ -27,13 +32,12 @@ const CreateProject: React.FC = () => {
     const { name, value } = e.target;
     setFormData(prev => ({
       ...prev,
-      [name]: value
+      [name]: value,
     }));
-    // Clear error when user starts typing
     if (errors[name]) {
       setErrors(prev => ({
         ...prev,
-        [name]: ''
+        [name]: '',
       }));
     }
   };
@@ -42,7 +46,7 @@ const CreateProject: React.FC = () => {
     if (currentTag.trim() && !formData.tags.includes(currentTag.trim())) {
       setFormData(prev => ({
         ...prev,
-        tags: [...prev.tags, currentTag.trim()]
+        tags: [...prev.tags, currentTag.trim()],
       }));
       setCurrentTag('');
     }
@@ -51,7 +55,7 @@ const CreateProject: React.FC = () => {
   const removeTag = (tagToRemove: string) => {
     setFormData(prev => ({
       ...prev,
-      tags: prev.tags.filter(tag => tag !== tagToRemove)
+      tags: prev.tags.filter(tag => tag !== tagToRemove),
     }));
   };
 
@@ -89,20 +93,25 @@ const CreateProject: React.FC = () => {
     
     setLoading(true);
     
-    // Mock API call
-    await new Promise(resolve => setTimeout(resolve, 2000));
-    
-    // In a real app, you would send the data to your backend
-    console.log('Project data:', formData);
-    
-    setLoading(false);
-    navigate('/entrepreneur-dashboard');
+    try {
+      const response = await axios.post(
+        'http://localhost:5000/api/projects',
+        formData,
+        { withCredentials: true }
+      );
+      if (response.status === 201) {
+        navigate('/entrepreneur-dashboard');
+      }
+    } catch (err: any) {
+      setErrors({ submit: err.response?.data?.message || 'Failed to create project' });
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <div className="min-h-screen bg-gray-50 py-8">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Header */}
         <div className="mb-8">
           <Link
             to="/entrepreneur-dashboard"
@@ -119,7 +128,6 @@ const CreateProject: React.FC = () => {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-8">
-          {/* Basic Information */}
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
             <h2 className="text-xl font-semibold text-gray-900 mb-6">Basic Information</h2>
             
@@ -153,7 +161,7 @@ const CreateProject: React.FC = () => {
                   onChange={handleChange}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
-                  {industries.filter(industry => industry !== 'All Industries').map(industry => (
+                  {industries.map(industry => (
                     <option key={industry} value={industry}>{industry}</option>
                   ))}
                 </select>
@@ -170,7 +178,7 @@ const CreateProject: React.FC = () => {
                   onChange={handleChange}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
-                  {stages.filter(stage => stage !== 'All Stages').map(stage => (
+                  {stages.map(stage => (
                     <option key={stage} value={stage}>{stage}</option>
                   ))}
                 </select>
@@ -187,7 +195,7 @@ const CreateProject: React.FC = () => {
                   onChange={handleChange}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
-                  {mvpStatuses.filter(status => status !== 'All Statuses').map(status => (
+                  {mvpStatuses.map(status => (
                     <option key={status} value={status}>{status}</option>
                   ))}
                 </select>
@@ -233,7 +241,6 @@ const CreateProject: React.FC = () => {
             </div>
           </div>
 
-          {/* Detailed Description */}
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
             <h2 className="text-xl font-semibold text-gray-900 mb-6">Detailed Description</h2>
             
@@ -256,7 +263,6 @@ const CreateProject: React.FC = () => {
             </div>
           </div>
 
-          {/* Financial Information */}
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
             <h2 className="text-xl font-semibold text-gray-900 mb-6">Financial Information</h2>
             
@@ -311,7 +317,6 @@ const CreateProject: React.FC = () => {
             </div>
           </div>
 
-          {/* Tags */}
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
             <h2 className="text-xl font-semibold text-gray-900 mb-6">Tags & Keywords</h2>
             
@@ -354,7 +359,12 @@ const CreateProject: React.FC = () => {
             </div>
           </div>
 
-          {/* Submit */}
+          {errors.submit && (
+            <div className="bg-red-100 border border-red-200 text-red-600 px-4 py-3 rounded-lg">
+              {errors.submit}
+            </div>
+          )}
+
           <div className="flex justify-end space-x-4">
             <Link
               to="/entrepreneur-dashboard"
