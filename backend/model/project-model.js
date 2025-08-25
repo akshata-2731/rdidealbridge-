@@ -78,6 +78,18 @@ const projectSchema = new mongoose.Schema({
     min: 0,
     max: 100,
   },
+  images: {
+    type: [String], // Cloudinary URLs for images
+    default: [],
+  },
+  documents: {
+    type: [String], // Cloudinary URLs for PDFs/DOCX
+    default: [],
+  },
+  videos: {
+    type: [String], // Cloudinary URLs for videos
+    default: [],
+  },
 });
 
 projectSchema.pre('save', function (next) {

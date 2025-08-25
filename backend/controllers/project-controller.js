@@ -1,5 +1,6 @@
 const Project = require('../model/project-model');
 const mongoose = require('mongoose');
+const cloudinary = require('cloudinary').v2;
 
 const createProject = async (req, res) => {
   try {
@@ -44,6 +45,56 @@ const createProject = async (req, res) => {
       return res.status(400).json({ message: 'Short description must be under 150 characters' });
     }
 
+    // Handle file uploads to Cloudinary
+    const images = [];
+    const documents = [];
+    const videos = [];
+
+    if (req.files?.images) {
+      const imageFiles = Array.isArray(req.files.images) ? req.files.images : [req.files.images];
+      for (const file of imageFiles) {
+        const result = await cloudinary.uploader.upload_stream({
+          folder: 'projects/images',
+          resource_type: 'image',
+          upload_preset: process.env.CLOUDINARY_UPLOAD_PRESET,
+        }, (error, result) => {
+          if (error) throw new Error('Image upload failed');
+          return result;
+        }).end(file.buffer);
+        images.push(result.secure_url);
+      }
+    }
+
+    if (req.files?.documents) {
+      const docFiles = Array.isArray(req.files.documents) ? req.files.documents : [req.files.documents];
+      for (const file of docFiles) {
+        const result = await cloudinary.uploader.upload_stream({
+          folder: 'projects/documents',
+          resource_type: 'raw',
+          upload_preset: process.env.CLOUDINARY_UPLOAD_PRESET,
+        }, (error, result) => {
+          if (error) throw new Error('Document upload failed');
+          return result;
+        }).end(file.buffer);
+        documents.push(result.secure_url);
+      }
+    }
+
+    if (req.files?.videos) {
+      const videoFiles = Array.isArray(req.files.videos) ? req.files.videos : [req.files.videos];
+      for (const file of videoFiles) {
+        const result = await cloudinary.uploader.upload_stream({
+          folder: 'projects/videos',
+          resource_type: 'video',
+          upload_preset: process.env.CLOUDINARY_UPLOAD_PRESET,
+        }, (error, result) => {
+          if (error) throw new Error('Video upload failed');
+          return result;
+        }).end(file.buffer);
+        videos.push(result.secure_url);
+      }
+    }
+
     const project = new Project({
       title,
       industry,
@@ -58,6 +109,9 @@ const createProject = async (req, res) => {
       tags: Array.isArray(tags) ? tags.map(tag => tag.trim()) : [],
       creator: userId,
       status: 'draft',
+      images,
+      documents,
+      videos,
     });
 
     await project.save();
@@ -65,6 +119,109 @@ const createProject = async (req, res) => {
   } catch (err) {
     console.error('Create project error:', err);
     res.status(400).json({ message: err.message || 'Failed to create project' });
+  }
+};
+
+const updateProject = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ message: 'Invalid project ID' });
+    }
+
+    if (!req.user || req.user.role !== 'entrepreneur') {
+      return res.status(403).json({ message: 'Only entrepreneurs can update projects' });
+    }
+
+    const project = await Project.findById(id);
+    if (!project) {
+      return res.status(404).json({ message: 'Project not found' });
+    }
+
+    if (project.creator.toString() !== req.user.id) {
+      return res.status(403).json({ message: 'You can only update your own projects' });
+    }
+
+    const {
+      title,
+      industry,
+      description,
+      shortDescription,
+      mvpStatus,
+      fundingAsk,
+      stage,
+      teamSize,
+      marketAnalysis,
+      financialProjections,
+      tags,
+    } = req.body;
+
+    // Update fields
+    project.title = title || project.title;
+    project.industry = industry || project.industry;
+    project.description = description || project.description;
+    project.shortDescription = shortDescription || project.shortDescription;
+    project.mvpStatus = mvpStatus || project.mvpStatus;
+    project.fundingAsk = fundingAsk ? Number(fundingAsk) : project.fundingAsk;
+    project.stage = stage || project.stage;
+    project.teamSize = teamSize ? Number(teamSize) : project.teamSize;
+    project.marketAnalysis = marketAnalysis || project.marketAnalysis;
+    project.financialProjections = financialProjections || project.financialProjections;
+    project.tags = Array.isArray(tags) ? tags.map(tag => tag.trim()) : project.tags;
+
+    // Handle file uploads to Cloudinary
+    if (req.files) {
+      if (req.files.images) {
+        const imageFiles = Array.isArray(req.files.images) ? req.files.images : [req.files.images];
+        for (const file of imageFiles) {
+          const result = await cloudinary.uploader.upload_stream({
+            folder: 'projects/images',
+            resource_type: 'image',
+            upload_preset: process.env.CLOUDINARY_UPLOAD_PRESET,
+          }, (error, result) => {
+            if (error) throw new Error('Image upload failed');
+            return result;
+          }).end(file.buffer);
+          project.images.push(result.secure_url);
+        }
+      }
+
+      if (req.files.documents) {
+        const docFiles = Array.isArray(req.files.documents) ? req.files.documents : [req.files.documents];
+        for (const file of docFiles) {
+          const result = await cloudinary.uploader.upload_stream({
+            folder: 'projects/documents',
+            resource_type: 'raw',
+            upload_preset: process.env.CLOUDINARY_UPLOAD_PRESET,
+          }, (error, result) => {
+            if (error) throw new Error('Document upload failed');
+            return result;
+          }).end(file.buffer);
+          project.documents.push(result.secure_url);
+        }
+      }
+
+      if (req.files.videos) {
+        const videoFiles = Array.isArray(req.files.videos) ? req.files.videos : [req.files.videos];
+        for (const file of videoFiles) {
+          const result = await cloudinary.uploader.upload_stream({
+            folder: 'projects/videos',
+            resource_type: 'video',
+            upload_preset: process.env.CLOUDINARY_UPLOAD_PRESET,
+          }, (error, result) => {
+            if (error) throw new Error('Video upload failed');
+            return result;
+          }).end(file.buffer);
+          project.videos.push(result.secure_url);
+        }
+      }
+    }
+
+    await project.save();
+    res.status(200).json({ message: 'Project updated successfully', project });
+  } catch (err) {
+    console.error('Update project error:', err);
+    res.status(400).json({ message: err.message || 'Failed to update project' });
   }
 };
 
@@ -138,4 +295,4 @@ const publishProject = async (req, res) => {
   }
 };
 
-module.exports = { createProject, getProjects, getDraftProjects, getProjectById, publishProject };
+module.exports = { createProject, updateProject, getProjects, getDraftProjects, getProjectById, publishProject };

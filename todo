@@ -1,4 +1,4 @@
-main page -> connected to investor, entrepreneurs, (admin dashboard)
+in page -> connected to investor, entrepreneurs, (admin dashboard)
 
 
 
@@ -24,9 +24,23 @@ aug22 -> work on separate dashboards
 
 	complete the auth and test it (done)
 aug23 -> test the application and create new model and backend logic for core features
+	-> createProject done
+	-> need to fix  get projects ,, but need to work on a layer which accepts the prohect authenticity
+	-> publish done (if i login with admin it need to show admin dashboard)-> done 
+	-> need to add more features to admin dashboard
+
+aug24-> learn how to add pics / where to store
+	-> add how 
 
 
-aug23 -> q
+
+
+
+have to  learn how subscription modeules work(duration)
+
+
+
+
  
 already dashboards are ready 
 
@@ -38,3 +52,10 @@ need to make dashboard for both
 
 
 admin panel
+
+
+
+
+added favicons
+
+need to adjus pwa favicon

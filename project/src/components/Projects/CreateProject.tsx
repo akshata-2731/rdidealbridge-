@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Save, Plus, X } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
@@ -9,7 +9,7 @@ const stages = ['idea', 'prototype', 'mvp', 'growth'];
 const mvpStatuses = ['concept', 'prototype', 'beta', 'launched'];
 
 const CreateProject: React.FC = () => {
-  const { user } = useAuth();
+  const { user, token } = useAuth();
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
     title: '',
@@ -23,10 +23,45 @@ const CreateProject: React.FC = () => {
     marketAnalysis: '',
     financialProjections: '',
     tags: [] as string[],
+    images: [] as string[],
+    documents: [] as string[],
+    videos: [] as string[],
   });
   const [currentTag, setCurrentTag] = useState('');
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
   const [loading, setLoading] = useState(false);
+  const cloudinaryRef = useRef<any>();
+  const widgetRef = useRef<any>();
+
+  // Initialize Cloudinary Upload Widget
+  React.useEffect(() => {
+    cloudinaryRef.current = (window as any).cloudinary;
+    widgetRef.current = cloudinaryRef.current.createUploadWidget(
+      {
+        cloudName: 'idea-bridge',
+        uploadPreset: 'upload',
+        folder: 'projects',
+        sources: ['local', 'url', 'camera'],
+        multiple: true,
+        maxFiles: 5, // Adjust per type in handleUpload
+      },
+      (error: any, result: any) => {
+        if (!error && result && result.event === 'success') {
+          const { secure_url, resource_type } = result.info;
+          setFormData(prev => {
+            if (resource_type === 'image') {
+              return { ...prev, images: [...prev.images, secure_url] };
+            } else if (resource_type === 'raw') {
+              return { ...prev, documents: [...prev.documents, secure_url] };
+            } else if (resource_type === 'video') {
+              return { ...prev, videos: [...prev.videos, secure_url] };
+            }
+            return prev;
+          });
+        }
+      }
+    );
+  }, []);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -40,6 +75,11 @@ const CreateProject: React.FC = () => {
         [name]: '',
       }));
     }
+  };
+
+  const openWidget = (type: 'images' | 'documents' | 'videos') => {
+    widgetRef.current.open();
+    // Optionally, you can set resource_type dynamically if needed
   };
 
   const addTag = () => {
@@ -56,6 +96,13 @@ const CreateProject: React.FC = () => {
     setFormData(prev => ({
       ...prev,
       tags: prev.tags.filter(tag => tag !== tagToRemove),
+    }));
+  };
+
+  const removeFile = (type: 'images' | 'documents' | 'videos', url: string) => {
+    setFormData(prev => ({
+      ...prev,
+      [type]: prev[type].filter((item: string) => item !== url),
     }));
   };
 
@@ -79,7 +126,11 @@ const CreateProject: React.FC = () => {
     if (formData.shortDescription.length > 150) {
       newErrors.shortDescription = 'Short description must be under 150 characters';
     }
-    
+
+    if (formData.images.length > 5) newErrors.images = 'Maximum 5 images allowed';
+    if (formData.documents.length > 3) newErrors.documents = 'Maximum 3 documents allowed';
+    if (formData.videos.length > 2) newErrors.videos = 'Maximum 2 videos allowed';
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -97,7 +148,13 @@ const CreateProject: React.FC = () => {
       const response = await axios.post(
         'http://localhost:5000/api/projects',
         formData,
-        { withCredentials: true }
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+          withCredentials: true,
+        }
       );
       if (response.status === 201) {
         navigate('/entrepreneur-dashboard');
@@ -242,8 +299,102 @@ const CreateProject: React.FC = () => {
           </div>
 
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <h2 className="text-xl font-semibold text-gray-900 mb-6">Media Uploads</h2>
+            <div className="grid grid-cols-1 gap-6">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Images (Max 5, JPEG/PNG, 10MB each)
+                </label>
+                <button
+                  type="button"
+                  onClick={() => openWidget('images')}
+                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                >
+                  Upload Images
+                </button>
+                {formData.images.length > 0 && (
+                  <div className="mt-2 flex gap-2">
+                    {formData.images.map((url, index) => (
+                      <div key={index} className="relative">
+                        <img src={url} alt={`Uploaded ${index}`} className="w-20 h-20 object-cover rounded" />
+                        <button
+                          type="button"
+                          onClick={() => removeFile('images', url)}
+                          className="absolute top-0 right-0 bg-red-600 text-white rounded-full w-5 h-5 flex items-center justify-center"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {errors.images && <p className="text-red-600 text-sm mt-1">{errors.images}</p>}
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Documents (Max 3, PDF/DOCX, 10MB each)
+                </label>
+                <button
+                  type="button"
+                  onClick={() => openWidget('documents')}
+                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                >
+                  Upload Documents
+                </button>
+                {formData.documents.length > 0 && (
+                  <div className="mt-2 flex flex-col gap-1">
+                    {formData.documents.map((url, index) => (
+                      <div key={index} className="flex items-center">
+                        <a href={url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
+                          Document {index + 1}
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => removeFile('documents', url)}
+                          className="ml-2 text-red-600"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {errors.documents && <p className="text-red-600 text-sm mt-1">{errors.documents}</p>}
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Videos (Max 2, MP4/MPEG, 10MB each)
+                </label>
+                <button
+                  type="button"
+                  onClick={() => openWidget('videos')}
+                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                >
+                  Upload Videos
+                </button>
+                {formData.videos.length > 0 && (
+                  <div className="mt-2 flex gap-2">
+                    {formData.videos.map((url, index) => (
+                      <div key={index} className="relative">
+                        <video src={url} controls className="w-40 h-24 rounded" />
+                        <button
+                          type="button"
+                          onClick={() => removeFile('videos', url)}
+                          className="absolute top-0 right-0 bg-red-600 text-white rounded-full w-5 h-5 flex items-center justify-center"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {errors.videos && <p className="text-red-600 text-sm mt-1">{errors.videos}</p>}
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
             <h2 className="text-xl font-semibold text-gray-900 mb-6">Detailed Description</h2>
-            
             <div>
               <label htmlFor="description" className="block text-sm font-medium text-gray-700 mb-1">
                 Project Description *
@@ -265,7 +416,6 @@ const CreateProject: React.FC = () => {
 
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
             <h2 className="text-xl font-semibold text-gray-900 mb-6">Financial Information</h2>
-            
             <div className="grid grid-cols-1 gap-6">
               <div>
                 <label htmlFor="fundingAsk" className="block text-sm font-medium text-gray-700 mb-1">
@@ -319,7 +469,6 @@ const CreateProject: React.FC = () => {
 
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
             <h2 className="text-xl font-semibold text-gray-900 mb-6">Tags & Keywords</h2>
-            
             <div className="space-y-4">
               <div className="flex gap-2">
                 <input
@@ -338,7 +487,6 @@ const CreateProject: React.FC = () => {
                   <Plus className="w-4 h-4" />
                 </button>
               </div>
-              
               <div className="flex flex-wrap gap-2">
                 {formData.tags.map((tag, index) => (
                   <span
