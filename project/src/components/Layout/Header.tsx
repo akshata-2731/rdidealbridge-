@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { User, LogOut, Menu } from 'lucide-react';
 import logo from '../../assets/logo.jpg';
-
 const Header: React.FC = () => {
   const { user, isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
@@ -52,10 +51,16 @@ const Header: React.FC = () => {
             {isAuthenticated ? (
               <>
                 <Link
-                  to={user?.role === 'entrepreneur' ? '/entrepreneur-dashboard' : '/investor-dashboard'}
+                  to={user?.role === 'entrepreneur' ? '/entrepreneur-dashboard' : user?.role === 'admin' ? '/admin-dashboard' : '/investor-dashboard'}
                   className="text-white hover:text-yellow-400 font-medium transition-colors"
                 >
                   Dashboard
+                </Link>
+                <Link
+                  to="/profile"
+                  className="text-white hover:text-yellow-400 font-medium transition-colors"
+                >
+                  Profile
                 </Link>
                 {user?.role === 'entrepreneur' && (
                   <Link
@@ -130,11 +135,18 @@ const Header: React.FC = () => {
               {isAuthenticated ? (
                 <>
                   <Link
-                    to={user?.role === 'entrepreneur' ? '/entrepreneur-dashboard' : '/investor-dashboard'}
+                    to={user?.role === 'entrepreneur' ? '/entrepreneur-dashboard' : user?.role === 'admin' ? '/admin-dashboard' : '/investor-dashboard'}
                     onClick={() => setIsMenuOpen(false)}
                     className="block text-white hover:text-yellow-400 font-medium transition-colors"
                   >
                     Dashboard
+                  </Link>
+                  <Link
+                    to="/profile"
+                    onClick={() => setIsMenuOpen(false)}
+                    className="block text-white hover:text-yellow-400 font-medium transition-colors"
+                  >
+                    Profile
                   </Link>
                   {user?.role === 'entrepreneur' && (
                     <Link

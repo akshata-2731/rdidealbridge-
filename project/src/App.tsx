@@ -13,6 +13,7 @@ import CreateProject from './components/Projects/CreateProject';
 import Payment from './components/Payment/Payment';
 import AdminDashboard from './components/Admin/AdminDashboard';
 import Footer from './components/Home/Footer';
+import Profile from './components/Home/Profile';
 // Protected Route component
 const ProtectedRoute: React.FC<{ 
   children: React.ReactNode; 
@@ -42,6 +43,7 @@ const AppRoutes: React.FC = () => {
         <Route path="/payment" element={<Payment />} />
         <Route path="/projects" element={<ProjectList />} />
         <Route path="/project/:id" element={<ProjectDetail />} />
+        <Route path="/profile" element={<Profile />} />
         <Route 
           path="/admin-dashboard" 
           element={
