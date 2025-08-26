@@ -1,4 +1,5 @@
 const Project = require('../model/project-model');
+const User = require('../model/User');
 const mongoose = require('mongoose');
 const cloudinary = require('cloudinary').v2;
 
@@ -22,7 +23,11 @@ const createProject = async (req, res) => {
       return res.status(401).json({ message: 'Authentication required' });
     }
 
-    const { id: userId, role } = req.user;
+    const { id: userId, role, isBlocked } = req.user;
+
+    if (isBlocked) {
+      return res.status(403).json({ message: 'Your account is blocked' });
+    }
 
     if (role !== 'entrepreneur') {
       return res.status(403).json({ message: 'Only entrepreneurs can create projects' });
@@ -129,7 +134,11 @@ const updateProject = async (req, res) => {
       return res.status(400).json({ message: 'Invalid project ID' });
     }
 
-    if (!req.user || req.user.role !== 'entrepreneur') {
+    if (!req.user || req.user.isBlocked) {
+      return res.status(403).json({ message: req.user ? 'Your account is blocked' : 'Authentication required' });
+    }
+
+    if (req.user.role !== 'entrepreneur') {
       return res.status(403).json({ message: 'Only entrepreneurs can update projects' });
     }
 
@@ -239,7 +248,10 @@ const getProjects = async (req, res) => {
 
 const getDraftProjects = async (req, res) => {
   try {
-    if (!req.user || req.user.role !== 'admin') {
+    if (!req.user || req.user.isBlocked) {
+      return res.status(403).json({ message: req.user ? 'Your account is blocked' : 'Authentication required' });
+    }
+    if (req.user.role !== 'admin') {
       return res.status(403).json({ message: 'Only admins can view draft projects' });
     }
     const projects = await Project.find({ status: 'draft' })
@@ -252,17 +264,42 @@ const getDraftProjects = async (req, res) => {
   }
 };
 
+const getPublishedProjects = async (req, res) => {
+  try {
+    if (!req.user || req.user.isBlocked) {
+      return res.status(403).json({ message: req.user ? 'Your account is blocked' : 'Authentication required' });
+    }
+    if (req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'Only admins can view published projects' });
+    }
+    const projects = await Project.find({ status: 'published' })
+      .populate('creator', 'name email')
+      .sort({ createdAt: -1 });
+    res.status(200).json({ projects });
+  } catch (err) {
+    console.error('Get published projects error:', err);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
 const getProjectById = async (req, res) => {
   try {
     const { id } = req.params;
     if (!mongoose.isValidObjectId(id)) {
       return res.status(400).json({ message: 'Invalid project ID' });
     }
+    if (!req.user || req.user.isBlocked) {
+      return res.status(403).json({ message: req.user ? 'Your account is blocked' : 'Authentication required' });
+    }
     const project = await Project.findById(id).populate('creator', 'name email');
     if (!project) {
       return res.status(404).json({ message: 'Project not found' });
     }
-    res.status(200).json({ project });
+    if (req.user.role === 'admin' || project.status === 'published' || project.creator.toString() === req.user.id) {
+      res.status(200).json({ project });
+    } else {
+      return res.status(403).json({ message: 'You do not have permission to view this project' });
+    }
   } catch (err) {
     console.error('Get project error:', err);
     res.status(500).json({ message: 'Server error' });
@@ -272,8 +309,8 @@ const getProjectById = async (req, res) => {
 const publishProject = async (req, res) => {
   try {
     const { id } = req.params;
-    if (!req.user) {
-      return res.status(401).json({ message: 'Authentication required' });
+    if (!req.user || req.user.isBlocked) {
+      return res.status(403).json({ message: req.user ? 'Your account is blocked' : 'Authentication required' });
     }
     const { role } = req.user;
     if (role !== 'admin') {
@@ -295,4 +332,181 @@ const publishProject = async (req, res) => {
   }
 };
 
-module.exports = { createProject, updateProject, getProjects, getDraftProjects, getProjectById, publishProject };
+const deleteProject = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!req.user || req.user.isBlocked) {
+      return res.status(403).json({ message: req.user ? 'Your account is blocked' : 'Authentication required' });
+    }
+    if (req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'Only admins can delete projects' });
+    }
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ message: 'Invalid project ID' });
+    }
+    const project = await Project.findById(id);
+    if (!project) {
+      return res.status(404).json({ message: 'Project not found' });
+    }
+    await Project.findByIdAndDelete(id);
+    res.status(200).json({ message: 'Project deleted successfully' });
+  } catch (err) {
+    console.error('Delete project error:', err);
+    res.status(400).json({ message: err.message || 'Failed to delete project' });
+  }
+};
+
+const getUsers = async (req, res) => {
+  try {
+    if (!req.user || req.user.isBlocked) {
+      return res.status(403).json({ message: req.user ? 'Your account is blocked' : 'Authentication required' });
+    }
+    if (req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'Only admins can view users' });
+    }
+    const users = await User.find({}, 'name email role createdAt isBlocked subscriptionActive subscriptionEnd investmentMade').sort({ createdAt: -1 });
+    res.status(200).json({ users });
+  } catch (err) {
+    console.error('Get users error:', err);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+const updateUserRole = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { role } = req.body;
+
+    if (!req.user || req.user.isBlocked) {
+      return res.status(403).json({ message: req.user ? 'Your account is blocked' : 'Authentication required' });
+    }
+    if (req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'Only admins can update user roles' });
+    }
+
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ message: 'Invalid user ID' });
+    }
+
+    if (!['entrepreneur', 'investor', 'admin'].includes(role)) {
+      return res.status(400).json({ message: 'Invalid role' });
+    }
+
+    const user = await User.findById(id);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    user.role = role;
+    await user.save();
+    res.status(200).json({ message: 'User role updated successfully', user });
+  } catch (err) {
+    console.error('Update user role error:', err);
+    res.status(400).json({ message: err.message || 'Failed to update user role' });
+  }
+};
+
+const toggleUserBlock = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!req.user || req.user.isBlocked) {
+      return res.status(403).json({ message: req.user ? 'Your account is blocked' : 'Authentication required' });
+    }
+    if (req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'Only admins can block/unblock users' });
+    }
+
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ message: 'Invalid user ID' });
+    }
+
+    const user = await User.findById(id);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    user.isBlocked = !user.isBlocked;
+    await user.save();
+    res.status(200).json({ message: `User ${user.isBlocked ? 'blocked' : 'unblocked'} successfully`, user });
+  } catch (err) {
+    console.error('Toggle user block error:', err);
+    res.status(400).json({ message: err.message || 'Failed to toggle user block status' });
+  }
+};
+
+const deleteUser = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!req.user || req.user.isBlocked) {
+      return res.status(403).json({ message: req.user ? 'Your account is blocked' : 'Authentication required' });
+    }
+    if (req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'Only admins can delete users' });
+    }
+
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ message: 'Invalid user ID' });
+    }
+
+    const user = await User.findById(id);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    await User.findByIdAndDelete(id);
+    res.status(200).json({ message: 'User deleted successfully' });
+  } catch (err) {
+    console.error('Delete user error:', err);
+    res.status(400).json({ message: err.message || 'Failed to delete user' });
+  }
+};
+
+const getStats = async (req, res) => {
+  try {
+    if (!req.user || req.user.isBlocked) {
+      return res.status(403).json({ message: req.user ? 'Your account is blocked' : 'Authentication required' });
+    }
+    if (req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'Only admins can view stats' });
+    }
+
+    const draftProjects = await Project.countDocuments({ status: 'draft' });
+    const publishedProjects = await Project.countDocuments({ status: 'published' });
+    const fundedProjects = await Project.countDocuments({ status: 'funded' });
+    const totalUsers = await User.countDocuments();
+    const entrepreneurs = await User.countDocuments({ role: 'entrepreneur' });
+    const investors = await User.countDocuments({ role: 'investor' });
+    const admins = await User.countDocuments({ role: 'admin' });
+
+    res.status(200).json({
+      draftProjects,
+      publishedProjects,
+      fundedProjects,
+      totalUsers,
+      entrepreneurs,
+      investors,
+      admins,
+    });
+  } catch (err) {
+    console.error('Get stats error:', err);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+module.exports = {
+  createProject,
+  updateProject,
+  getProjects,
+  getDraftProjects,
+  getPublishedProjects,
+  getProjectById,
+  publishProject,
+  deleteProject,
+  getUsers,
+  updateUserRole,
+  toggleUserBlock,
+  deleteUser,
+  getStats,
+};

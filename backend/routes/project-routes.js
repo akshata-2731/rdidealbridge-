@@ -1,13 +1,33 @@
 const express = require('express');
-const { createProject, getProjects, getDraftProjects, getProjectById, publishProject } = require('../controllers/project-controller');
+const {
+  createProject,
+  getProjects,
+  getDraftProjects,
+  getPublishedProjects,
+  getProjectById,
+  publishProject,
+  deleteProject,
+  getUsers,
+  updateUserRole,
+  toggleUserBlock,
+  deleteUser,
+  getStats,
+} = require('../controllers/project-controller');
 const { verifyToken } = require('../controllers/user-controller');
 
 const router = express.Router();
 
 router.post('/projects', verifyToken, createProject);
 router.get('/projects', getProjects);
-router.get('/projects/draft', verifyToken, getDraftProjects); // Moved before /:id
-router.get('/projects/:id', getProjectById);
+router.get('/projects/draft', verifyToken, getDraftProjects);
+router.get('/projects/published', verifyToken, getPublishedProjects);
+router.get('/projects/:id', verifyToken, getProjectById);
 router.put('/projects/:id/publish', verifyToken, publishProject);
+router.delete('/projects/:id', verifyToken, deleteProject);
+router.get('/users', verifyToken, getUsers);
+router.put('/users/:id/role', verifyToken, updateUserRole);
+router.put('/users/:id/block', verifyToken, toggleUserBlock);
+router.delete('/users/:id', verifyToken, deleteUser);
+router.get('/stats', verifyToken, getStats);
 
 module.exports = router;
