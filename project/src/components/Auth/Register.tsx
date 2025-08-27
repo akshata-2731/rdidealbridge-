@@ -71,7 +71,6 @@ const Register: React.FC = () => {
         return '₹5,000 (one-time)';
       case 'admin':
         return 'Free (Admin Access)';
-      default:
         return '';
     }
   };
@@ -106,7 +105,7 @@ const Register: React.FC = () => {
               >
                 <option value="entrepreneur">Entrepreneur</option>
                 <option value="investor">Investor</option>
-                <option value="admin">Admin (Restricted)</option>
+                {/* <option value="admin">Admin (Restricted)</option> */}
               </select>
               <div className="mt-2 p-3 bg-blue-900 rounded-lg">
                 <div className="flex items-center space-x-2">

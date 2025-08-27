@@ -62,6 +62,12 @@ alerts for emails
 
 will be using aws s3 and aws ec2
 
+aug26-> fix logout button(done)
+	make admin dashboard -> manage users.view projects,any other(need to fix bugs)
+
+
+	
+
 
 
  
@@ -86,3 +92,11 @@ key features
 added favicons
 
 need to adjus pwa favicon
+
+
+
+
+questions to  ask
+
+do i need  to implement invest payment directly -> messages
+
