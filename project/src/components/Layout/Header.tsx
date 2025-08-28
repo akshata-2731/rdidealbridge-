@@ -1,34 +1,29 @@
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../../contexts/AuthContext';
-import { User, LogOut, Menu } from 'lucide-react';
-import logo from '../../assets/logo.jpg';
+import React, { useState } from "react";
+import { Link } from "react-router-dom";
+import { useAuth } from "../../contexts/AuthContext";
+import { User, LogOut, Menu, X } from "lucide-react";
+import logo from "../../assets/logo.jpg";
+
 const Header: React.FC = () => {
   const { user, isAuthenticated, logout } = useAuth();
-  const navigate = useNavigate();
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const handleLogout = async () => {
-    setError('');
+    setError("");
     try {
       const success = await logout();
-      if (!success) {
-        setError('Logout failed. Please try again.');
-      }
+      if (!success) setError("Logout failed. Please try again.");
     } catch (err: any) {
-      setError(err.message || 'An error occurred during logout.');
+      setError(err.message || "An error occurred during logout.");
     }
   };
 
-  const toggleMenu = () => {
-    setIsMenuOpen(!isMenuOpen);
-  };
-
   return (
-    <header className="bg-blue-800 text-white shadow-sm border-b border-blue-200">
+    <header className="bg-blue-800 text-white shadow-md border-b border-blue-200 sticky top-0 z-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
+          {/* Logo */}
           <Link to="/" className="flex items-center space-x-3">
             <img
               src={logo}
@@ -36,36 +31,47 @@ const Header: React.FC = () => {
               className="h-10 w-auto rounded-lg object-contain"
             />
             <div>
-              <span className="text-xl font-bold text-white">R&D Idea Bridge</span>
+              <span className="text-lg font-bold text-white">R&D Idea Bridge</span>
               <p className="text-xs text-yellow-400 -mt-1">Connecting Innovation</p>
             </div>
           </Link>
 
+          {/* Desktop Nav */}
           <nav className="hidden md:flex items-center space-x-8">
-            <Link to="/" className="text-white hover:text-yellow-400 font-medium transition-colors">
+            <Link to="/" className="hover:text-yellow-400 transition-colors">
               Home
             </Link>
-            <Link to="/projects" className="text-white hover:text-yellow-400 font-medium transition-colors">
+            <Link to="/projects" className="hover:text-yellow-400 transition-colors">
               Projects
             </Link>
+            <Link to="/about" className="hover:text-yellow-400 transition-colors">
+              About Us
+            </Link>
+            <Link to="/contact" className="hover:text-yellow-400 transition-colors">
+              Contact
+            </Link>
+
             {isAuthenticated ? (
               <>
                 <Link
-                  to={user?.role === 'entrepreneur' ? '/entrepreneur-dashboard' : user?.role === 'admin' ? '/admin-dashboard' : '/investor-dashboard'}
-                  className="text-white hover:text-yellow-400 font-medium transition-colors"
+                  to={
+                    user?.role === "entrepreneur"
+                      ? "/entrepreneur-dashboard"
+                      : user?.role === "admin"
+                      ? "/admin-dashboard"
+                      : "/investor-dashboard"
+                  }
+                  className="hover:text-yellow-400 transition-colors"
                 >
                   Dashboard
                 </Link>
-                <Link
-                  to="/profile"
-                  className="text-white hover:text-yellow-400 font-medium transition-colors"
-                >
+                <Link to="/profile" className="hover:text-yellow-400 transition-colors">
                   Profile
                 </Link>
-                {user?.role === 'entrepreneur' && (
+                {user?.role === "entrepreneur" && (
                   <Link
                     to="/create-project"
-                    className="text-white hover:text-yellow-400 font-medium transition-colors"
+                    className="hover:text-yellow-400 transition-colors"
                   >
                     Create Project
                   </Link>
@@ -73,12 +79,8 @@ const Header: React.FC = () => {
               </>
             ) : (
               <>
-                <Link to="/login" className="text-white hover:text-yellow-400 font-medium transition-colors">
+                <Link to="/login" className="hover:text-yellow-400 transition-colors">
                   Login
-                </Link>
-
-                                <Link to="/About" className="text-white hover:text-yellow-400 font-medium transition-colors">
-                  About us
                 </Link>
                 <Link
                   to="/register"
@@ -90,18 +92,19 @@ const Header: React.FC = () => {
             )}
           </nav>
 
+          {/* User info (desktop only) */}
           {isAuthenticated && (
             <div className="hidden md:flex items-center space-x-4">
               <div className="flex items-center space-x-2">
-                <User className="w-5 h-5 text-white" />
+                <User className="w-5 h-5" />
                 <div className="hidden sm:block">
-                  <p className="text-sm font-medium text-white">{user?.name}</p>
+                  <p className="text-sm font-medium">{user?.name}</p>
                   <p className="text-xs text-yellow-400 capitalize">{user?.role}</p>
                 </div>
               </div>
               <button
                 onClick={handleLogout}
-                className="flex items-center space-x-1 text-white hover:text-yellow-400 transition-colors"
+                className="flex items-center space-x-1 hover:text-yellow-400 transition-colors"
               >
                 <LogOut className="w-4 h-4" />
                 <span className="hidden sm:inline">Logout</span>
@@ -109,54 +112,77 @@ const Header: React.FC = () => {
             </div>
           )}
 
+          {/* Mobile Menu Button */}
           <div className="md:hidden">
             <button
-              onClick={toggleMenu}
-              className="text-white hover:text-yellow-400 focus:outline-none"
+              onClick={() => setIsMenuOpen(!isMenuOpen)}
+              className="hover:text-yellow-400 focus:outline-none"
             >
-              <Menu className="w-6 h-6" />
+              {isMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
           </div>
         </div>
 
+        {/* Mobile Nav */}
         {isMenuOpen && (
           <nav className="md:hidden bg-blue-800 border-t border-blue-200">
-            <div className="px-4 py-2 space-y-2">
+            <div className="px-4 py-4 space-y-3">
               <Link
                 to="/"
                 onClick={() => setIsMenuOpen(false)}
-                className="block text-white hover:text-yellow-400 font-medium transition-colors"
+                className="block hover:text-yellow-400 transition-colors"
               >
                 Home
               </Link>
               <Link
                 to="/projects"
                 onClick={() => setIsMenuOpen(false)}
-                className="block text-white hover:text-yellow-400 font-medium transition-colors"
+                className="block hover:text-yellow-400 transition-colors"
               >
                 Projects
               </Link>
+              <Link
+                to="/about"
+                onClick={() => setIsMenuOpen(false)}
+                className="block hover:text-yellow-400 transition-colors"
+              >
+                About Us
+              </Link>
+              <Link
+                to="/contact"
+                onClick={() => setIsMenuOpen(false)}
+                className="block hover:text-yellow-400 transition-colors"
+              >
+                Contact
+              </Link>
+
               {isAuthenticated ? (
                 <>
                   <Link
-                    to={user?.role === 'entrepreneur' ? '/entrepreneur-dashboard' : user?.role === 'admin' ? '/admin-dashboard' : '/investor-dashboard'}
+                    to={
+                      user?.role === "entrepreneur"
+                        ? "/entrepreneur-dashboard"
+                        : user?.role === "admin"
+                        ? "/admin-dashboard"
+                        : "/investor-dashboard"
+                    }
                     onClick={() => setIsMenuOpen(false)}
-                    className="block text-white hover:text-yellow-400 font-medium transition-colors"
+                    className="block hover:text-yellow-400 transition-colors"
                   >
                     Dashboard
                   </Link>
                   <Link
                     to="/profile"
                     onClick={() => setIsMenuOpen(false)}
-                    className="block text-white hover:text-yellow-400 font-medium transition-colors"
+                    className="block hover:text-yellow-400 transition-colors"
                   >
                     Profile
                   </Link>
-                  {user?.role === 'entrepreneur' && (
+                  {user?.role === "entrepreneur" && (
                     <Link
                       to="/create-project"
                       onClick={() => setIsMenuOpen(false)}
-                      className="block text-white hover:text-yellow-400 font-medium transition-colors"
+                      className="block hover:text-yellow-400 transition-colors"
                     >
                       Create Project
                     </Link>
@@ -166,7 +192,7 @@ const Header: React.FC = () => {
                       await handleLogout();
                       setIsMenuOpen(false);
                     }}
-                    className="flex items-center space-x-1 text-white hover:text-yellow-400 transition-colors"
+                    className="flex items-center space-x-1 hover:text-yellow-400 transition-colors"
                   >
                     <LogOut className="w-4 h-4" />
                     <span>Logout</span>
@@ -177,7 +203,7 @@ const Header: React.FC = () => {
                   <Link
                     to="/login"
                     onClick={() => setIsMenuOpen(false)}
-                    className="block text-white hover:text-yellow-400 font-medium transition-colors"
+                    className="block hover:text-yellow-400 transition-colors"
                   >
                     Login
                   </Link>
@@ -195,11 +221,10 @@ const Header: React.FC = () => {
         )}
       </div>
 
+      {/* Error banner */}
       {error && (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2">
-          <div className="bg-blue-900 border border-blue-200 text-yellow-400 px-4 py-2 rounded-lg">
-            {error}
-          </div>
+        <div className="bg-blue-900 border-t border-blue-200 text-yellow-400 text-center py-2 text-sm">
+          {error}
         </div>
       )}
     </header>
