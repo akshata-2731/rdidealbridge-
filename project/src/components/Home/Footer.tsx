@@ -1,46 +1,104 @@
 import React from "react";
-import { Mail, Phone, MapPin } from "lucide-react";
+import { Mail, Phone, MapPin, Facebook, Twitter, Instagram, Linkedin } from "lucide-react";
+import { Link } from "react-router-dom";
 
 const Footer = () => {
   return (
-    <footer className="bg-gray-900 text-gray-300 py-10">
-      <div className="max-w-6xl mx-auto px-6 grid md:grid-cols-2 gap-10">
-        
-        {/* About Us */}
-        <div>
-          <h2 className="text-white text-xl font-semibold mb-3">About Us</h2>
-          <p className="text-sm leading-relaxed">
-            Empowering India’s Future Founders.  
-            We are building a trusted digital bridge between untapped talent and forward-looking investors.  
-            Whether you’re a dreamer with a big idea or an investor looking for the next unicorn, our platform is your launchpad.
-          </p>
-        </div>
-
-        {/* Contact Us */}
-        <div>
-          <h2 className="text-white text-xl font-semibold mb-3">Contact Us</h2>
-          <ul className="space-y-2 text-sm">
-            <li className="flex items-center gap-2">
-              <Mail className="w-4 h-4 text-green-400" />
-              <a href="mailto:contact@rdideabridge.com" className="hover:text-white">
-                contact@rdideabridge.com
+    <footer className="bg-gradient-to-b from-gray-900 to-gray-800 text-gray-200 py-12">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+          {/* About Us */}
+          <div className="md:col-span-2">
+            <h2 className="text-white text-2xl font-bold mb-4">R&D Idea Bridge</h2>
+            <p className="text-sm leading-relaxed max-w-md">
+              Empowering India’s Future Founders. We connect untapped talent with visionary investors, creating a trusted digital bridge for dreamers and innovators to build the next big thing.
+            </p>
+            <div className="mt-6 flex space-x-4">
+              <a href="https://facebook.com" className="text-gray-400 hover:text-white transition">
+                <Facebook className="w-5 h-5" />
               </a>
-            </li>
-            <li className="flex items-center gap-2">
-              <Phone className="w-4 h-4 text-green-400" />
-              <span>+91-8247361171</span>
-            </li>
-            <li className="flex items-center gap-2">
-              <MapPin className="w-4 h-4 text-green-400" />
-              <span>Hyderabad, India</span>
-            </li>
-          </ul>
-        </div>
-      </div>
+              <a href="https://twitter.com" className="text-gray-400 hover:text-white transition">
+                <Twitter className="w-5 h-5" />
+              </a>
+              <a href="https://instagram.com" className="text-gray-400 hover:text-white transition">
+                <Instagram className="w-5 h-5" />
+              </a>
+              <a href="https://linkedin.com" className="text-gray-400 hover:text-white transition">
+                <Linkedin className="w-5 h-5" />
+              </a>
+            </div>
+          </div>
 
-      {/* Bottom Bar */}
-      <div className="border-t border-gray-700 mt-8 pt-4 text-center text-xs text-gray-500">
-        © {new Date().getFullYear()} R&D Idea Bridge. All rights reserved.
+          {/* Contact Us */}
+          <div>
+            <h2 className="text-white text-xl font-semibold mb-4">Contact Us</h2>
+            <ul className="space-y-3 text-sm">
+              <li className="flex items-center gap-3">
+                <Mail className="w-5 h-5 text-green-400" />
+                <a href="mailto:contact@rdideabridge.com" className="hover:text-white transition">
+                  contact@rdideabridge.com
+                </a>
+              </li>
+              <li className="flex items-center gap-3">
+                <Phone className="w-5 h-5 text-green-400" />
+                <span>+91-8247361171</span>
+              </li>
+              <li className="flex items-center gap-3">
+                <MapPin className="w-5 h-5 text-green-400" />
+                <span>Hyderabad, India</span>
+              </li>
+            </ul>
+          </div>
+
+          {/* Quick Links */}
+          <div>
+            <h2 className="text-white text-xl font-semibold mb-4">Quick Links</h2>
+            <ul className="space-y-3 text-sm">
+              <li>
+                <Link to="/about" className="hover:text-white transition">
+                  About
+                </Link>
+              </li>
+              <li>
+                <Link to="/services" className="hover:text-white transition">
+                  Services
+                </Link>
+              </li>
+              <li>
+                <Link to="/investors" className="hover:text-white transition">
+                  For Investors
+                </Link>
+              </li>
+              <li>
+                <Link to="/startups" className="hover:text-white transition">
+                  For Startups
+                </Link>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        {/* Bottom Bar */}
+        <div className="border-t border-gray-700 mt-10 pt-6 text-center text-xs text-gray-400">
+          <div className="flex flex-wrap justify-center gap-4 mb-4">
+            <Link to="/terms-and-conditions" className="hover:text-white transition underline">
+              Terms & Conditions
+            </Link>
+            <span>|</span>
+            <Link to="/privacy-policy" className="hover:text-white transition underline">
+              Privacy Policy
+            </Link>
+            <span>|</span>
+            <Link to="/refund-policy" className="hover:text-white transition underline">
+              Refund & Return Policy
+            </Link>
+            <span>|</span>
+            <Link to="/contact" className="hover:text-white transition underline">
+              Contact
+            </Link>
+          </div>
+          <p>© {new Date().getFullYear()} R&D Idea Bridge. All rights reserved.</p>
+        </div>
       </div>
     </footer>
   );

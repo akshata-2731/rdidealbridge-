@@ -76,6 +76,10 @@ const Header: React.FC = () => {
                 <Link to="/login" className="text-white hover:text-yellow-400 font-medium transition-colors">
                   Login
                 </Link>
+
+                                <Link to="/About" className="text-white hover:text-yellow-400 font-medium transition-colors">
+                  About us
+                </Link>
                 <Link
                   to="/register"
                   className="bg-yellow-400 text-blue-800 px-4 py-2 rounded-lg hover:bg-yellow-500 hover:text-blue-900 transition-colors"

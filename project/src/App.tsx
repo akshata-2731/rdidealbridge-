@@ -14,6 +14,11 @@ import Payment from './components/Payment/Payment';
 import AdminDashboard from './components/Admin/AdminDashboard';
 import Footer from './components/Home/Footer';
 import Profile from './components/Home/Profile';
+import AboutUs from './components/Home/About';
+import PrivacyPolicy from './components/Home/PrivacyPolicy';
+import RefundPolicy from './components/Home/RefundPolicy';
+import TermsAndConditions from './components/Home/TermsAndConditions';
+import Contact from './components/Home/Contact';
 // Protected Route component
 const ProtectedRoute: React.FC<{ 
   children: React.ReactNode; 
@@ -44,6 +49,12 @@ const AppRoutes: React.FC = () => {
         <Route path="/projects" element={<ProjectList />} />
         <Route path="/project/:id" element={<ProjectDetail />} />
         <Route path="/profile" element={<Profile />} />
+        <Route path="/about" element={<AboutUs />} />
+        <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+        <Route path="/refund-policy" element={<RefundPolicy />} />
+        <Route path="/terms-and-conditions" element={<TermsAndConditions />} />
+        <Route path="/contact" element={<Contact />} />
+
         <Route 
           path="/admin-dashboard" 
           element={

@@ -1,136 +1,202 @@
-import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../../contexts/AuthContext';
-import { Eye, EyeOff, AlertCircle } from 'lucide-react';
+import React, { useState, useEffect } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../../contexts/AuthContext";
+import {
+  Eye,
+  EyeOff,
+  AlertCircle,
+  Briefcase,
+  DollarSign,
+  ArrowLeft,
+} from "lucide-react";
+import { motion } from "framer-motion";
 
-const Login: React.FC = () => {
-  const [formData, setFormData] = useState({
-    email: '',
-    password: '',
-  });
+const Login = () => {
+  const [formData, setFormData] = useState({ email: "", password: "" });
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [roleSelection, setRoleSelection] = useState(true);
+  const [selectedRole, setSelectedRole] = useState("");
 
   const { login, user, isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
     if (isAuthenticated && user) {
-      if (user.role === 'admin') {
-        navigate('/admin-dashboard');
-      } else if (user.role === 'entrepreneur') {
-        navigate('/entrepreneur-dashboard');
-      } else {
-        navigate('/investor-dashboard');
-      }
+      if (user.role === "admin") navigate("/admin-dashboard");
+      else if (user.role === "entrepreneur") navigate("/entrepreneur-dashboard");
+      else navigate("/investor-dashboard");
     }
   }, [user, isAuthenticated, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    setError('');
-
+    setError("");
     try {
       await login(formData.email, formData.password);
     } catch (err: any) {
-      setError(err.message || 'An error occurred. Please try again.');
+      setError(err.message || "An error occurred. Please try again.");
     } finally {
       setLoading(false);
     }
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
+    setFormData({ ...formData, [e.target.name]: e.target.value });
+  };
+
+  const handleRoleSelect = (role: string) => {
+    setSelectedRole(role);
+    setRoleSelection(false);
   };
 
   return (
-    <div className="min-h-screen bg-blue-800 text-white flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-8">
-        <div className="text-center">
-          <h2 className="mt-6 text-3xl font-bold text-white">Welcome back</h2>
-          <p className="mt-2 text-sm text-yellow-400">Sign in to your account</p>
-        </div>
+    <div className="min-h-screen bg-gradient-to-br from-green-100 via-white to-green-50 flex items-center justify-center px-4">
+      <motion.div
+        initial={{ opacity: 0, y: 50 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6 }}
+        className="w-full max-w-md bg-white/80 backdrop-blur-md shadow-2xl rounded-2xl border border-gray-200 p-8"
+      >
+        {roleSelection ? (
+          <div className="space-y-8">
+            <div className="text-center">
+              <h2 className="text-3xl font-bold text-gray-900">
+                Welcome to <span className="text-green-600">R&D Idea Bridge</span>
+              </h2>
+              <p className="mt-2 text-gray-600">
+                Please select your role to continue
+              </p>
+            </div>
 
-        <div className="bg-white rounded-xl shadow-lg p-8">
-          <form className="space-y-6" onSubmit={handleSubmit}>
+            <div className="grid gap-6 sm:grid-cols-2">
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                onClick={() => handleRoleSelect("entrepreneur")}
+                className="flex flex-col items-center p-6 bg-white border border-gray-200 rounded-xl shadow-md hover:shadow-lg transition"
+              >
+                <Briefcase className="w-12 h-12 text-green-600 mb-3" />
+                <h3 className="text-lg font-semibold text-gray-900">
+                  Entrepreneur
+                </h3>
+                <p className="mt-1 text-sm text-gray-600 text-center">
+                  Showcase your ideas and connect with investors.
+                </p>
+              </motion.button>
+
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                onClick={() => handleRoleSelect("investor")}
+                className="flex flex-col items-center p-6 bg-white border border-gray-200 rounded-xl shadow-md hover:shadow-lg transition"
+              >
+                <DollarSign className="w-12 h-12 text-green-600 mb-3" />
+                <h3 className="text-lg font-semibold text-gray-900">Investor</h3>
+                <p className="mt-1 text-sm text-gray-600 text-center">
+                  Discover and fund promising startups.
+                </p>
+              </motion.button>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-6">
+            <div className="text-center">
+              <h2 className="text-3xl font-bold text-gray-900">
+                {selectedRole === "entrepreneur"
+                  ? "Entrepreneur Login"
+                  : "Investor Login"}
+              </h2>
+              <p className="mt-2 text-gray-600">Sign in to your account</p>
+            </div>
+
             {error && (
-              <div className="bg-blue-900 border border-blue-200 text-yellow-400 px-4 py-3 rounded-lg flex items-center space-x-2">
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-lg flex items-center space-x-2"
+              >
                 <AlertCircle className="w-5 h-5" />
                 <span>{error}</span>
-              </div>
+              </motion.div>
             )}
 
-            <div>
-              <label htmlFor="email" className="block text-sm font-medium text-blue-800 mb-1">
-                Email address
-              </label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                required
-                value={formData.email}
-                onChange={handleChange}
-                className="w-full px-3 py-2 border border-blue-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-800 focus:border-transparent text-blue-800"
-                placeholder="Enter your email"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="password" className="block text-sm font-medium text-blue-800 mb-1">
-                Password
-              </label>
-              <div className="relative">
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Email address
+                </label>
                 <input
-                  id="password"
-                  name="password"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  required
-                  value={formData.password}
+                  type="email"
+                  name="email"
+                  value={formData.email}
                   onChange={handleChange}
-                  className="w-full px-3 py-2 pr-10 border border-blue-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-800 focus:border-transparent text-blue-800"
-                  placeholder="Enter your password"
+                  required
+                  placeholder="Enter your email"
+                  className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
                 />
-                <button
-                  type="button"
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center"
-                  onClick={() => setShowPassword(!showPassword)}
-                >
-                  {showPassword ? (
-                    <EyeOff className="h-5 w-5 text-blue-800" />
-                  ) : (
-                    <Eye className="h-5 w-5 text-blue-800" />
-                  )}
-                </button>
               </div>
-            </div>
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full flex justify-center py-2 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-blue-800 hover:bg-blue-900 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            >
-              {loading ? 'Signing in...' : 'Sign in'}
-            </button>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Password
+                </label>
+                <div className="relative">
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    name="password"
+                    value={formData.password}
+                    onChange={handleChange}
+                    required
+                    placeholder="Enter your password"
+                    className="w-full px-4 py-2 pr-10 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
+                  />
+                  <button
+                    type="button"
+                    className="absolute inset-y-0 right-0 pr-3 flex items-center"
+                    onClick={() => setShowPassword(!showPassword)}
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-5 w-5 text-gray-500" />
+                    ) : (
+                      <Eye className="h-5 w-5 text-gray-500" />
+                    )}
+                  </button>
+                </div>
+              </div>
 
-            <div className="text-center">
-              <span className="text-sm text-blue-800">
-                Don't have an account?{' '}
-                <Link to="/register" className="font-medium text-yellow-400 hover:text-yellow-500">
+              <motion.button
+                whileTap={{ scale: 0.97 }}
+                type="submit"
+                disabled={loading}
+                className="w-full py-2 rounded-lg bg-green-600 text-white font-medium hover:bg-green-700 transition disabled:opacity-50"
+              >
+                {loading ? "Signing in..." : "Sign In"}
+              </motion.button>
+            </form>
+
+            <div className="flex justify-between items-center text-sm text-gray-600 mt-4">
+              <button
+                type="button"
+                onClick={() => setRoleSelection(true)}
+                className="flex items-center text-green-600 hover:underline"
+              >
+                <ArrowLeft className="w-4 h-4 mr-1" />
+                Back
+              </button>
+              <span>
+                Don’t have an account?{" "}
+                <Link
+                  to="/register"
+                  className="font-medium text-green-600 hover:text-green-700"
+                >
                   Sign up
                 </Link>
               </span>
             </div>
-          </form>
-        </div>
-      </div>
+          </div>
+        )}
+      </motion.div>
     </div>
   );
 };
