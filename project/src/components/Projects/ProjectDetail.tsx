@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, Users, Calendar, TrendingUp, Target, Star, MapPin, Globe, Mail, Phone } from 'lucide-react';
+import { ArrowLeft, Users, Calendar, TrendingUp, Target, Star, MapPin, Globe, Mail } from 'lucide-react';
 import axios from 'axios';
+import { useAuth } from '../../contexts/AuthContext';
 
 const ProjectDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
+  const { user, token, isAuthenticated } = useAuth();
   const [project, setProject] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -12,9 +14,10 @@ const ProjectDetail: React.FC = () => {
   useEffect(() => {
     const fetchProject = async () => {
       try {
-      const response = await axios.get(`http://localhost:5000/api/projects/${id}`, {
-        withCredentials: true, // Include cookies in the request
-      });
+        const response = await axios.get(`http://localhost:5000/api/projects/${id}`, {
+          headers: { Authorization: `Bearer ${token}` },
+          withCredentials: true,
+        });
         setProject(response.data.project);
         setLoading(false);
       } catch (err: any) {
@@ -22,8 +25,63 @@ const ProjectDetail: React.FC = () => {
         setLoading(false);
       }
     };
-    fetchProject();
-  }, [id]);
+    if (isAuthenticated && token) {
+      fetchProject();
+    } else {
+      setError('You must be logged in to view this project');
+      setLoading(false);
+    }
+  }, [id, token, isAuthenticated]);
+
+  const handleExpressInterest = async () => {
+    if (user?.role !== 'investor') {
+      setError('Only investors can express interest in projects');
+      return;
+    }
+    try {
+      await axios.post(
+        'http://localhost:5000/api/investor/contact-admin',
+        { projectId: id, requestType: 'express-interest', message: `Investor ${user.name} is interested in project ${project.title}` },
+        { headers: { Authorization: `Bearer ${token}` }, withCredentials: true }
+      );
+      setError('Request sent to Ideal Bridge successfully');
+    } catch (err: any) {
+      setError(err.response?.data?.message || 'Failed to send request to admin');
+    }
+  };
+
+  const handleContactEntrepreneur = () => {
+    if (user?.role !== 'investor') {
+      setError('Only investors can contact entrepreneurs');
+      return;
+    }
+    if (!user?.email || !project?.creator?.email) {
+      setError('Unable to send email: User or creator email not found');
+      return;
+    }
+    const subject = encodeURIComponent(`Interest in Your Project: ${project.title}`);
+    const body = encodeURIComponent(
+      `Dear ${project.creator.name},\n\nI am interested in your project "${project.title}" on R&D Idea Bridge. I would like to discuss potential investment opportunities. Please let me know a convenient time to connect.\n\nBest regards,\n${user.name || 'Investor'}`
+    );
+    window.location.href = `mailto:${project.creator.email}?subject=${subject}&body=${body}`;
+  };
+
+  const handleScheduleCall = async () => {
+    if (user?.role !== 'investor') {
+      setError('Only investors can schedule calls');
+      return;
+    }
+    try {
+      await axios.post(
+        'http://localhost:5000/api/investor/contact-admin',
+        { projectId: id, requestType: 'schedule-call', message: `Investor ${user.name} requests to schedule a call for project ${project.title}` },
+        { headers: { Authorization: `Bearer ${token}` }, withCredentials: true }
+      );
+      setError('Request sent to Ideal Bridge successfully');
+    } catch (err: any) {
+      setError(err.response?.data?.message || 'Failed to send request to admin');
+    }
+  };
 
   if (loading) {
     return (
@@ -168,6 +226,25 @@ const ProjectDetail: React.FC = () => {
                 ))}
               </div>
             </div>
+
+            {project.documents && project.documents.length > 0 && (
+              <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+                <h2 className="text-xl font-semibold text-gray-900 mb-4">Documents</h2>
+                <div className="space-y-2">
+                  {project.documents.map((doc: string, index: number) => (
+                    <a
+                      key={index}
+                      href={doc}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-blue-600 hover:underline block"
+                    >
+                      Document {index + 1}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="space-y-8">
@@ -193,13 +270,29 @@ const ProjectDetail: React.FC = () => {
               </div>
               
               <div className="mt-6 space-y-2">
-                <button className="w-full bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center">
+                <button
+                  onClick={handleContactEntrepreneur}
+                  disabled={user?.role !== 'investor'}
+                  className={`w-full py-2 px-4 rounded-lg flex items-center justify-center transition-colors ${
+                    user?.role === 'investor'
+                      ? 'bg-blue-600 text-white hover:bg-blue-700'
+                      : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                  }`}
+                >
                   <Mail className="w-4 h-4 mr-2" />
-                  Send Message
+                  Contact Entrepreneur
                 </button>
-                <button className="w-full border border-gray-300 text-gray-700 py-2 px-4 rounded-lg hover:bg-gray-50 transition-colors flex items-center justify-center">
-                  <Phone className="w-4 h-4 mr-2" />
-                  Schedule Call
+                <button
+                  onClick={handleScheduleCall}
+                  disabled={user?.role !== 'investor'}
+                  className={`w-full py-2 px-4 rounded-lg flex items-center justify-center transition-colors ${
+                    user?.role === 'investor'
+                      ? 'border border-gray-300 text-gray-700 hover:bg-gray-50'
+                      : 'border border-gray-300 text-gray-500 cursor-not-allowed'
+                  }`}
+                >
+                  <Mail className="w-4 h-4 mr-2" />
+                  Request to Schedule Call
                 </button>
               </div>
             </div>
@@ -252,7 +345,13 @@ const ProjectDetail: React.FC = () => {
                 </div>
               </div>
               
-              <button className="w-full bg-green-600 text-white py-3 px-4 rounded-lg hover:bg-green-700 transition-colors mt-6 font-medium">
+              <button
+                onClick={handleExpressInterest}
+                disabled={user?.role !== 'investor'}
+                className={`w-full bg-green-600 text-white py-3 px-4 rounded-lg mt-6 font-medium transition-colors ${
+                  user?.role === 'investor' ? 'hover:bg-green-700' : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                }`}
+              >
                 Express Interest
               </button>
             </div>

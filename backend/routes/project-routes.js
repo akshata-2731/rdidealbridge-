@@ -12,6 +12,9 @@ const {
   toggleUserBlock,
   deleteUser,
   getStats,
+  contactAdmin,
+  getInvestorRequests,
+  updateInvestorRequest,
 } = require('../controllers/project-controller');
 const { verifyToken } = require('../controllers/user-controller');
 
@@ -29,5 +32,8 @@ router.put('/users/:id/role', verifyToken, updateUserRole);
 router.put('/users/:id/block', verifyToken, toggleUserBlock);
 router.delete('/users/:id', verifyToken, deleteUser);
 router.get('/stats', verifyToken, getStats);
+router.post('/investor/contact-admin', verifyToken, contactAdmin);
+router.get('/investor/requests', verifyToken, getInvestorRequests);
+router.put('/investor/requests/:id', verifyToken, updateInvestorRequest);
 
 module.exports = router;

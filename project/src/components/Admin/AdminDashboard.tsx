@@ -11,6 +11,7 @@ import {
   Lock,
   Unlock,
   Trash2,
+  Mail,
 } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import axios from "axios";
@@ -22,11 +23,13 @@ const AdminDashboard = () => {
   const [draftProjects, setDraftProjects] = useState<any[]>([]);
   const [publishedProjects, setPublishedProjects] = useState<any[]>([]);
   const [users, setUsers] = useState<any[]>([]);
+  const [investorRequests, setInvestorRequests] = useState<any[]>([]);
   const [stats, setStats] = useState({
     draftProjects: 0,
     publishedProjects: 0,
     fundedProjects: 0,
     totalUsers: 0,
+    investorRequests: 0,
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -50,7 +53,7 @@ const AdminDashboard = () => {
     const fetchData = async () => {
       try {
         setLoading(true);
-        const [draftRes, publishedRes, usersRes, statsRes] = await Promise.all([
+        const [draftRes, publishedRes, usersRes, statsRes, requestsRes] = await Promise.all([
           axios.get("http://localhost:5000/api/projects/draft", {
             headers: { Authorization: `Bearer ${token}` },
             withCredentials: true,
@@ -67,19 +70,20 @@ const AdminDashboard = () => {
             headers: { Authorization: `Bearer ${token}` },
             withCredentials: true,
           }),
+          axios.get("http://localhost:5000/api/investor/requests", {
+            headers: { Authorization: `Bearer ${token}` },
+            withCredentials: true,
+          }),
         ]);
 
         setDraftProjects(draftRes.data.projects?.filter((p: any) => p) || []);
         setPublishedProjects(publishedRes.data.projects?.filter((p: any) => p) || []);
         setUsers(usersRes.data.users?.filter((u: any) => u && u.email) || []);
-        setStats(
-          statsRes.data || {
-            draftProjects: 0,
-            publishedProjects: 0,
-            fundedProjects: 0,
-            totalUsers: 0,
-          }
-        );
+        setInvestorRequests(requestsRes.data.requests?.filter((r: any) => r) || []);
+        setStats({
+          ...statsRes.data,
+          investorRequests: requestsRes.data.requests?.length || 0,
+        });
       } catch (err: any) {
         console.error("Fetch data error:", err);
         setError(err.response?.data?.message || "Failed to fetch data");
@@ -98,10 +102,7 @@ const AdminDashboard = () => {
         `http://localhost:5000/api/projects/${projectId}/publish`,
         {},
         {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
+          headers: { Authorization: `Bearer ${token}` },
           withCredentials: true,
         }
       );
@@ -115,7 +116,7 @@ const AdminDashboard = () => {
         headers: { Authorization: `Bearer ${token}` },
         withCredentials: true,
       });
-      setStats(statsRes.data);
+      setStats({ ...statsRes.data, investorRequests: stats.investorRequests });
     } catch (err: any) {
       console.error("Publish project error:", err);
       setError(err.response?.data?.message || "Failed to publish project");
@@ -138,10 +139,7 @@ const AdminDashboard = () => {
         `http://localhost:5000/api/users/${userId}/role`,
         { role: newRole },
         {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
+          headers: { Authorization: `Bearer ${token}` },
           withCredentials: true,
         }
       );
@@ -169,6 +167,13 @@ const AdminDashboard = () => {
     setShowPasswordPrompt(true);
   };
 
+  const handleUpdateInvestorRequest = async (requestId: string, status: string) => {
+    setActionType("updateInvestorRequest");
+    setActionTarget(requestId);
+    setIsDraft(status === 'approved'); // Use isDraft to store the status temporarily
+    setShowPasswordPrompt(true);
+  };
+
   const handlePasswordSubmit = async () => {
     if (passwordInput !== CORRECT_PASSWORD) {
       setPasswordError("Incorrect password. Please try again.");
@@ -193,10 +198,7 @@ const AdminDashboard = () => {
           `http://localhost:5000/api/users/${actionTarget}/block`,
           {},
           {
-            headers: {
-              Authorization: `Bearer ${token}`,
-              "Content-Type": "application/json",
-            },
+            headers: { Authorization: `Bearer ${token}` },
             withCredentials: true,
           }
         );
@@ -211,12 +213,26 @@ const AdminDashboard = () => {
           withCredentials: true,
         });
         setUsers((prev) => prev.filter((u) => u._id !== actionTarget));
+      } else if (actionType === "updateInvestorRequest" && actionTarget) {
+        await axios.put(
+          `http://localhost:5000/api/investor/requests/${actionTarget}`,
+          { status: isDraft ? 'approved' : 'rejected' },
+          {
+            headers: { Authorization: `Bearer ${token}` },
+            withCredentials: true,
+          }
+        );
+        setInvestorRequests((prev) =>
+          prev.map((req) =>
+            req._id === actionTarget ? { ...req, status: isDraft ? 'approved' : 'rejected' } : req
+          )
+        );
       }
       const statsRes = await axios.get("http://localhost:5000/api/stats", {
         headers: { Authorization: `Bearer ${token}` },
         withCredentials: true,
       });
-      setStats(statsRes.data);
+      setStats({ ...statsRes.data, investorRequests: investorRequests.length });
       setShowPasswordPrompt(false);
       setPasswordInput("");
     } catch (err: any) {
@@ -244,6 +260,12 @@ const AdminDashboard = () => {
     (u.email ? u.email.toLowerCase().includes(searchTerm.toLowerCase()) : false)
   );
 
+  const filteredInvestorRequests = investorRequests.filter((r) =>
+    (r.project?.title ? r.project.title.toLowerCase().includes(searchTerm.toLowerCase()) : false) ||
+    (r.investor?.name ? r.investor.name.toLowerCase().includes(searchTerm.toLowerCase()) : false) ||
+    (r.investor?.email ? r.investor.email.toLowerCase().includes(searchTerm.toLowerCase()) : false)
+  );
+
   return (
     <div className="min-h-screen bg-gray-100 py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto space-y-8">
@@ -262,7 +284,7 @@ const AdminDashboard = () => {
         </div>
 
         {/* Stats Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -311,6 +333,18 @@ const AdminDashboard = () => {
               <p className="text-2xl font-bold text-gray-900">{stats.totalUsers}</p>
             </div>
           </motion.div>
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.4 }}
+            className="bg-white p-6 rounded-lg shadow-md border border-gray-200 flex items-center"
+          >
+            <Mail className="w-10 h-10 text-green-600" />
+            <div className="ml-4">
+              <p className="text-sm text-gray-600">Investor Requests</p>
+              <p className="text-2xl font-bold text-gray-900">{stats.investorRequests}</p>
+            </div>
+          </motion.div>
         </div>
 
         {/* Tabs */}
@@ -345,13 +379,29 @@ const AdminDashboard = () => {
           >
             Users
           </button>
+          <button
+            onClick={() => setActiveTab("requests")}
+            className={`px-4 py-2 font-medium text-sm rounded-t-lg transition-colors ${
+              activeTab === "requests"
+                ? "bg-green-600 text-white"
+                : "bg-gray-200 text-gray-700 hover:bg-gray-300"
+            }`}
+          >
+            Investor Requests
+          </button>
         </div>
 
         {/* Search Bar */}
         <div className="bg-white p-4 rounded-lg shadow-md border border-gray-200">
           <input
             type="text"
-            placeholder={activeTab === "users" ? "Search users..." : "Search projects..."}
+            placeholder={
+              activeTab === "users"
+                ? "Search users..."
+                : activeTab === "requests"
+                ? "Search investor requests..."
+                : "Search projects..."
+            }
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-green-500 focus:outline-none"
@@ -606,6 +656,73 @@ const AdminDashboard = () => {
                     <Trash2 className="h-5 w-5 mr-1" />
                     {loading ? "Deleting..." : "Delete"}
                   </button>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        ) : null}
+
+        {/* Investor Requests List */}
+        {activeTab === "requests" && filteredInvestorRequests.length === 0 && !loading ? (
+          <p className="text-center text-gray-600 text-lg">No investor requests available.</p>
+        ) : activeTab === "requests" ? (
+          <div className="grid gap-6">
+            {filteredInvestorRequests.map((request) => (
+              <motion.div
+                key={request._id}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5 }}
+                className="bg-white rounded-lg shadow-md border border-gray-200 p-6 flex justify-between items-center"
+              >
+                <div>
+                  <h3 className="text-xl font-semibold text-gray-900">
+                    {request.requestType === 'express-interest' ? 'Express Interest' : 'Schedule Call'} Request
+                  </h3>
+                  <p className="text-gray-600 mt-1">
+                    Project: {request.project?.title || "Unknown"}
+                  </p>
+                  <p className="text-sm text-gray-500 mt-2">
+                    Investor: <span className="font-medium text-gray-800">{request.investor?.name || "Unknown"}</span> ({request.investor?.email || "No email"})
+                  </p>
+                  <p className="text-sm text-gray-500">
+                    Message: {request.message || "No message"}
+                  </p>
+                  <p className="text-sm text-gray-500">
+                    Status: <span className="font-medium text-gray-800 capitalize">{request.status}</span>
+                  </p>
+                  <p className="text-sm text-gray-500">
+                    Created: {new Date(request.createdAt).toLocaleDateString()}
+                  </p>
+                </div>
+                <div className="flex flex-col space-y-3">
+                  <button
+                    onClick={() => handleViewDetails(request.project._id)}
+                    className="flex items-center justify-center px-4 py-2 text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-700 transition"
+                  >
+                    <Eye className="h-5 w-5 mr-1" />
+                    View Project
+                  </button>
+                  {request.status === 'pending' && (
+                    <>
+                      <button
+                        onClick={() => handleUpdateInvestorRequest(request._id, 'approved')}
+                        disabled={loading}
+                        className="flex items-center justify-center px-4 py-2 text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-700 disabled:bg-green-400 transition"
+                      >
+                        <CheckCircle className="h-5 w-5 mr-1" />
+                        {loading ? "Approving..." : "Approve"}
+                      </button>
+                      <button
+                        onClick={() => handleUpdateInvestorRequest(request._id, 'rejected')}
+                        disabled={loading}
+                        className="flex items-center justify-center px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:bg-red-400 transition"
+                      >
+                        <Trash2 className="h-5 w-5 mr-1" />
+                        {loading ? "Rejecting..." : "Reject"}
+                      </button>
+                    </>
+                  )}
                 </div>
               </motion.div>
             ))}

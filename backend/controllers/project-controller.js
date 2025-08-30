@@ -1,5 +1,6 @@
 const Project = require('../model/project-model');
 const User = require('../model/User');
+const InvestorRequest = require('../model/investorRequest-model');
 const mongoose = require('mongoose');
 const cloudinary = require('cloudinary').v2;
 
@@ -495,6 +496,80 @@ const getStats = async (req, res) => {
   }
 };
 
+
+
+const contactAdmin = async (req, res) => {
+  try {
+    const { projectId, requestType, message } = req.body;
+    if (!req.user || req.user.role !== 'investor') {
+      return res.status(403).json({ message: 'Only investors can submit requests' });
+    }
+    if (!mongoose.isValidObjectId(projectId)) {
+      return res.status(400).json({ message: 'Invalid project ID' });
+    }
+    if (!['express-interest', 'schedule-call'].includes(requestType)) {
+      return res.status(400).json({ message: 'Invalid request type' });
+    }
+    const project = await Project.findById(projectId).populate('creator', 'name email');
+    if (!project) {
+      return res.status(404).json({ message: 'Project not found' });
+    }
+    const investorRequest = new InvestorRequest({
+      investor: req.user.id,
+      project: projectId,
+      requestType,
+      message: message || '',
+      status: 'pending',
+    });
+    await investorRequest.save();
+    res.status(201).json({ message: 'Request submitted to admin successfully' });
+  } catch (err) {
+    console.error('Contact admin error:', err);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+const getInvestorRequests = async (req, res) => {
+  try {
+    if (!req.user || req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'Only admins can view investor requests' });
+    }
+    const requests = await InvestorRequest.find()
+      .populate('investor', 'name email')
+      .populate('project', 'title creator')
+      .sort({ createdAt: -1 });
+    res.status(200).json({ requests });
+  } catch (err) {
+    console.error('Get investor requests error:', err);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+const updateInvestorRequest = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status } = req.body;
+    if (!req.user || req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'Only admins can update investor requests' });
+    }
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ message: 'Invalid request ID' });
+    }
+    if (!['approved', 'rejected'].includes(status)) {
+      return res.status(400).json({ message: 'Invalid status' });
+    }
+    const investorRequest = await InvestorRequest.findById(id);
+    if (!investorRequest) {
+      return res.status(404).json({ message: 'Request not found' });
+    }
+    investorRequest.status = status;
+    await investorRequest.save();
+    res.status(200).json({ message: `Request ${status} successfully`, request: investorRequest });
+  } catch (err) {
+    console.error('Update investor request error:', err);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
 module.exports = {
   createProject,
   updateProject,
@@ -509,4 +584,7 @@ module.exports = {
   toggleUserBlock,
   deleteUser,
   getStats,
+  contactAdmin,
+  getInvestorRequests,
+  updateInvestorRequest,
 };
