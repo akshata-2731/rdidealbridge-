@@ -19,9 +19,9 @@ import { motion, AnimatePresence } from "framer-motion";
 const AdminDashboard = () => {
   const { user, token, isAuthenticated } = useAuth();
   const navigate = useNavigate();
-  const [draftProjects, setDraftProjects] = useState([]);
-  const [publishedProjects, setPublishedProjects] = useState([]);
-  const [users, setUsers] = useState([]);
+  const [draftProjects, setDraftProjects] = useState<any[]>([]);
+  const [publishedProjects, setPublishedProjects] = useState<any[]>([]);
+  const [users, setUsers] = useState<any[]>([]);
   const [stats, setStats] = useState({
     draftProjects: 0,
     publishedProjects: 0,
@@ -36,7 +36,7 @@ const AdminDashboard = () => {
   const [passwordInput, setPasswordInput] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [actionType, setActionType] = useState("");
-  const [actionTarget, setActionTarget] = useState(null);
+  const [actionTarget, setActionTarget] = useState<string | null>(null);
   const [isDraft, setIsDraft] = useState(true);
 
   const CORRECT_PASSWORD = "2552";
@@ -69,9 +69,9 @@ const AdminDashboard = () => {
           }),
         ]);
 
-        setDraftProjects(draftRes.data.projects || []);
-        setPublishedProjects(publishedRes.data.projects || []);
-        setUsers(usersRes.data.users || []);
+        setDraftProjects(draftRes.data.projects?.filter((p: any) => p) || []);
+        setPublishedProjects(publishedRes.data.projects?.filter((p: any) => p) || []);
+        setUsers(usersRes.data.users?.filter((u: any) => u && u.email) || []);
         setStats(
           statsRes.data || {
             draftProjects: 0,
@@ -80,7 +80,7 @@ const AdminDashboard = () => {
             totalUsers: 0,
           }
         );
-      } catch (err) {
+      } catch (err: any) {
         console.error("Fetch data error:", err);
         setError(err.response?.data?.message || "Failed to fetch data");
       } finally {
@@ -91,7 +91,7 @@ const AdminDashboard = () => {
     if (token) fetchData();
   }, [user, token, isAuthenticated, navigate]);
 
-  const handlePublish = async (projectId) => {
+  const handlePublish = async (projectId: string) => {
     setLoading(true);
     try {
       await axios.put(
@@ -110,13 +110,13 @@ const AdminDashboard = () => {
         headers: { Authorization: `Bearer ${token}` },
         withCredentials: true,
       });
-      setPublishedProjects(publishedRes.data.projects || []);
+      setPublishedProjects(publishedRes.data.projects?.filter((p: any) => p) || []);
       const statsRes = await axios.get("http://localhost:5000/api/stats", {
         headers: { Authorization: `Bearer ${token}` },
         withCredentials: true,
       });
       setStats(statsRes.data);
-    } catch (err) {
+    } catch (err: any) {
       console.error("Publish project error:", err);
       setError(err.response?.data?.message || "Failed to publish project");
     } finally {
@@ -124,14 +124,14 @@ const AdminDashboard = () => {
     }
   };
 
-  const handleDeleteProject = async (projectId, isDraft = true) => {
+  const handleDeleteProject = async (projectId: string, isDraft = true) => {
     setActionType("deleteProject");
     setActionTarget(projectId);
     setIsDraft(isDraft);
     setShowPasswordPrompt(true);
   };
 
-  const handleUpdateRole = async (userId, newRole) => {
+  const handleUpdateRole = async (userId: string, newRole: string) => {
     setLoading(true);
     try {
       await axios.put(
@@ -148,7 +148,7 @@ const AdminDashboard = () => {
       setUsers((prev) =>
         prev.map((user) => (user._id === userId ? { ...user, role: newRole } : user))
       );
-    } catch (err) {
+    } catch (err: any) {
       console.error("Update user role error:", err);
       setError(err.response?.data?.message || "Failed to update user role");
     } finally {
@@ -156,14 +156,14 @@ const AdminDashboard = () => {
     }
   };
 
-  const handleToggleBlock = async (userId, isBlocked) => {
+  const handleToggleBlock = async (userId: string, isBlocked: boolean) => {
     setActionType("toggleBlock");
     setActionTarget(userId);
     setIsDraft(isBlocked);
     setShowPasswordPrompt(true);
   };
 
-  const handleDeleteUser = async (userId) => {
+  const handleDeleteUser = async (userId: string) => {
     setActionType("deleteUser");
     setActionTarget(userId);
     setShowPasswordPrompt(true);
@@ -178,7 +178,7 @@ const AdminDashboard = () => {
     setLoading(true);
     setPasswordError("");
     try {
-      if (actionType === "deleteProject") {
+      if (actionType === "deleteProject" && actionTarget) {
         await axios.delete(`http://localhost:5000/api/projects/${actionTarget}`, {
           headers: { Authorization: `Bearer ${token}` },
           withCredentials: true,
@@ -188,7 +188,7 @@ const AdminDashboard = () => {
         } else {
           setPublishedProjects((prev) => prev.filter((p) => p._id !== actionTarget));
         }
-      } else if (actionType === "toggleBlock") {
+      } else if (actionType === "toggleBlock" && actionTarget) {
         await axios.put(
           `http://localhost:5000/api/users/${actionTarget}/block`,
           {},
@@ -205,7 +205,7 @@ const AdminDashboard = () => {
             user._id === actionTarget ? { ...user, isBlocked: !isDraft } : user
           )
         );
-      } else if (actionType === "deleteUser") {
+      } else if (actionType === "deleteUser" && actionTarget) {
         await axios.delete(`http://localhost:5000/api/users/${actionTarget}`, {
           headers: { Authorization: `Bearer ${token}` },
           withCredentials: true,
@@ -219,7 +219,7 @@ const AdminDashboard = () => {
       setStats(statsRes.data);
       setShowPasswordPrompt(false);
       setPasswordInput("");
-    } catch (err) {
+    } catch (err: any) {
       console.error(`${actionType} error:`, err);
       setError(err.response?.data?.message || `Failed to ${actionType}`);
     } finally {
@@ -227,21 +227,21 @@ const AdminDashboard = () => {
     }
   };
 
-  const handleViewDetails = (projectId) => {
-    navigate(`/projects/${projectId}`);
+  const handleViewDetails = (projectId: string) => {
+    navigate(`/project/${projectId}`);
   };
 
   const filteredDraftProjects = draftProjects.filter((p) =>
-    p.title.toLowerCase().includes(searchTerm.toLowerCase())
+    p.title?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const filteredPublishedProjects = publishedProjects.filter((p) =>
-    p.title.toLowerCase().includes(searchTerm.toLowerCase())
+    p.title?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const filteredUsers = users.filter((u) =>
     (u.name ? u.name.toLowerCase().includes(searchTerm.toLowerCase()) : false) ||
-    u.email.toLowerCase().includes(searchTerm.toLowerCase())
+    (u.email ? u.email.toLowerCase().includes(searchTerm.toLowerCase()) : false)
   );
 
   return (
@@ -441,14 +441,16 @@ const AdminDashboard = () => {
                 className="bg-white rounded-lg shadow-md border border-gray-200 p-6 flex justify-between items-center"
               >
                 <div>
-                  <h3 className="text-xl font-semibold text-gray-900">{project.title}</h3>
-                  <p className="text-gray-600 mt-1">{project.shortDescription}</p>
+                  <h3 className="text-xl font-semibold text-gray-900">{project.title || "Untitled"}</h3>
+                  <p className="text-gray-600 mt-1">{project.shortDescription || "No description"}</p>
                   <p className="text-sm text-gray-500 mt-2">
                     Created by:{" "}
-                    <span className="font-medium text-gray-800">{project.creator.name}</span> (
-                    {project.creator.email})
+                    <span className="font-medium text-gray-800">
+                      {project.creator?.name || "Unknown"}
+                    </span>{" "}
+                    ({project.creator?.email || "No email"})
                   </p>
-                  <p className="text-sm text-gray-500">Industry: {project.industry}</p>
+                  <p className="text-sm text-gray-500">Industry: {project.industry || "N/A"}</p>
                 </div>
                 <div className="flex flex-col space-y-3">
                   <button
@@ -494,14 +496,16 @@ const AdminDashboard = () => {
                 className="bg-white rounded-lg shadow-md border border-gray-200 p-6 flex justify-between items-center"
               >
                 <div>
-                  <h3 className="text-xl font-semibold text-gray-900">{project.title}</h3>
-                  <p className="text-gray-600 mt-1">{project.shortDescription}</p>
+                  <h3 className="text-xl font-semibold text-gray-900">{project.title || "Untitled"}</h3>
+                  <p className="text-gray-600 mt-1">{project.shortDescription || "No description"}</p>
                   <p className="text-sm text-gray-500 mt-2">
                     Created by:{" "}
-                    <span className="font-medium text-gray-800">{project.creator.name}</span> (
-                    {project.creator.email})
+                    <span className="font-medium text-gray-800">
+                      {project.creator?.name || "Unknown"}
+                    </span>{" "}
+                    ({project.creator?.email || "No email"})
                   </p>
-                  <p className="text-sm text-gray-500">Industry: {project.industry}</p>
+                  <p className="text-sm text-gray-500">Industry: {project.industry || "N/A"}</p>
                 </div>
                 <div className="flex flex-col space-y-3">
                   <button
@@ -542,9 +546,9 @@ const AdminDashboard = () => {
                   <h3 className="text-xl font-semibold text-gray-900">
                     {user.name || "No name"}
                   </h3>
-                  <p className="text-gray-600 mt-1">{user.email}</p>
+                  <p className="text-gray-600 mt-1">{user.email || "No email"}</p>
                   <p className="text-sm text-gray-500 mt-2">
-                    Role: <span className="font-medium text-gray-800">{user.role}</span>
+                    Role: <span className="font-medium text-gray-800">{user.role || "Unknown"}</span>
                   </p>
                   <p className="text-sm text-gray-500">
                     Status:{" "}
@@ -559,12 +563,12 @@ const AdminDashboard = () => {
                     Investment Made: {user.investmentMade ? "Yes" : "No"}
                   </p>
                   <p className="text-sm text-gray-500">
-                    Joined: {new Date(user.createdAt).toLocaleDateString()}
+                    Joined: {user.createdAt ? new Date(user.createdAt).toLocaleDateString() : "Unknown"}
                   </p>
                 </div>
                 <div className="flex flex-col space-y-3">
                   <select
-                    value={user.role}
+                    value={user.role || "entrepreneur"}
                     onChange={(e) => handleUpdateRole(user._id, e.target.value)}
                     className="px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-green-500 focus:outline-none"
                     disabled={loading}

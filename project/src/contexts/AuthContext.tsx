@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import axios from 'axios';
+import { useNavigate } from 'react-router-dom';
 
 interface User {
   id: string;
@@ -21,32 +22,36 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
-  const [token, setToken] = useState<string | null>(null);
+  const [token, setToken] = useState<string | null>(localStorage.getItem('token'));
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+  const navigate = useNavigate();
 
   useEffect(() => {
-    // Load token from localStorage on mount
-    const storedToken = localStorage.getItem('token');
-    if (storedToken) {
-      setToken(storedToken);
-      setIsAuthenticated(true);
-      // Fetch user data
-      axios
-        .get('http://localhost:5000/api/getUser', {
-          headers: { Authorization: `Bearer ${storedToken}` },
-          withCredentials: true,
-        })
-        .then((response) => {
+    const fetchUser = async () => {
+      const storedToken = localStorage.getItem('token');
+      if (storedToken) {
+        try {
+          const response = await axios.get('http://localhost:5000/api/user', {
+            headers: { Authorization: `Bearer ${storedToken}` },
+            withCredentials: true,
+          });
           setUser(response.data.user);
-        })
-        .catch((err) => {
+          setIsAuthenticated(true);
+          localStorage.setItem('userRole', response.data.user.role);
+          localStorage.setItem('userId', response.data.user.id);
+        } catch (err: any) {
           console.error('Failed to fetch user:', err);
-          setToken(null);
+          setUser(null);
           setIsAuthenticated(false);
           localStorage.removeItem('token');
-        });
-    }
-  }, []);
+          localStorage.removeItem('userRole');
+          localStorage.removeItem('userId');
+          navigate('/login');
+        }
+      }
+    };
+    fetchUser();
+  }, [navigate]);
 
   const login = async (email: string, password: string) => {
     try {
@@ -60,6 +65,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setToken(token);
       setIsAuthenticated(true);
       localStorage.setItem('token', token);
+      localStorage.setItem('userRole', user.role);
+      localStorage.setItem('userId', user.id);
     } catch (err: any) {
       console.error('Login error:', err);
       throw new Error(err.response?.data?.message || 'Login failed');
@@ -78,6 +85,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setToken(token);
       setIsAuthenticated(true);
       localStorage.setItem('token', token);
+      localStorage.setItem('userRole', user.role);
+      localStorage.setItem('userId', user.id);
     } catch (err: any) {
       console.error('Register error:', err);
       throw new Error(err.response?.data?.message || 'Registration failed');
@@ -98,6 +107,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setToken(null);
       setIsAuthenticated(false);
       localStorage.removeItem('token');
+      localStorage.removeItem('userRole');
+      localStorage.removeItem('userId');
+      navigate('/login');
       return true;
     } catch (err) {
       console.error('Logout error:', err);
