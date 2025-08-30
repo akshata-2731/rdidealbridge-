@@ -8,6 +8,7 @@ const Header: React.FC = () => {
   const { user, isAuthenticated, logout } = useAuth();
   const [error, setError] = useState("");
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const userRole = user?.role || localStorage.getItem('userRole');
 
   const handleLogout = async () => {
     setError("");
@@ -41,9 +42,11 @@ const Header: React.FC = () => {
             <Link to="/" className="hover:text-yellow-400 transition-colors">
               Home
             </Link>
-            <Link to="/projects" className="hover:text-yellow-400 transition-colors">
-              Projects
-            </Link>
+            {isAuthenticated && ['admin', 'investor'].includes(userRole || '') && (
+              <Link to="/projects" className="hover:text-yellow-400 transition-colors">
+                Projects
+              </Link>
+            )}
             <Link to="/about" className="hover:text-yellow-400 transition-colors">
               About Us
             </Link>
@@ -55,9 +58,9 @@ const Header: React.FC = () => {
               <>
                 <Link
                   to={
-                    user?.role === "entrepreneur"
+                    userRole === "entrepreneur"
                       ? "/entrepreneur-dashboard"
-                      : user?.role === "admin"
+                      : userRole === "admin"
                       ? "/admin-dashboard"
                       : "/investor-dashboard"
                   }
@@ -68,7 +71,7 @@ const Header: React.FC = () => {
                 <Link to="/profile" className="hover:text-yellow-400 transition-colors">
                   Profile
                 </Link>
-                {user?.role === "entrepreneur" && (
+                {userRole === "entrepreneur" && (
                   <Link
                     to="/create-project"
                     className="hover:text-yellow-400 transition-colors"
@@ -98,8 +101,8 @@ const Header: React.FC = () => {
               <div className="flex items-center space-x-2">
                 <User className="w-5 h-5" />
                 <div className="hidden sm:block">
-                  <p className="text-sm font-medium">{user?.name}</p>
-                  <p className="text-xs text-yellow-400 capitalize">{user?.role}</p>
+                  <p className="text-sm font-medium">{user?.name || 'User'}</p>
+                  <p className="text-xs text-yellow-400 capitalize">{userRole || 'Unknown'}</p>
                 </div>
               </div>
               <button
@@ -134,13 +137,15 @@ const Header: React.FC = () => {
               >
                 Home
               </Link>
-              <Link
-                to="/projects"
-                onClick={() => setIsMenuOpen(false)}
-                className="block hover:text-yellow-400 transition-colors"
-              >
-                Projects
-              </Link>
+              {isAuthenticated && ['admin', 'investor'].includes(userRole || '') && (
+                <Link
+                  to="/projects"
+                  onClick={() => setIsMenuOpen(false)}
+                  className="block hover:text-yellow-400 transition-colors"
+                >
+                  Projects
+                </Link>
+              )}
               <Link
                 to="/about"
                 onClick={() => setIsMenuOpen(false)}
@@ -160,9 +165,9 @@ const Header: React.FC = () => {
                 <>
                   <Link
                     to={
-                      user?.role === "entrepreneur"
+                      userRole === "entrepreneur"
                         ? "/entrepreneur-dashboard"
-                        : user?.role === "admin"
+                        : userRole === "admin"
                         ? "/admin-dashboard"
                         : "/investor-dashboard"
                     }
@@ -178,7 +183,7 @@ const Header: React.FC = () => {
                   >
                     Profile
                   </Link>
-                  {user?.role === "entrepreneur" && (
+                  {userRole === "entrepreneur" && (
                     <Link
                       to="/create-project"
                       onClick={() => setIsMenuOpen(false)}
