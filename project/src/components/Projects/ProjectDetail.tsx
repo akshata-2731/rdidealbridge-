@@ -12,7 +12,9 @@ const ProjectDetail: React.FC = () => {
   useEffect(() => {
     const fetchProject = async () => {
       try {
-        const response = await axios.get(`http://localhost:5000/api/projects/${id}`);
+      const response = await axios.get(`http://localhost:5000/api/projects/${id}`, {
+        withCredentials: true, // Include cookies in the request
+      });
         setProject(response.data.project);
         setLoading(false);
       } catch (err: any) {
