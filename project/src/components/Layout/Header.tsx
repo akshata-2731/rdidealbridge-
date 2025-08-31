@@ -32,7 +32,7 @@ const Header: React.FC = () => {
               className="h-10 w-auto rounded-lg object-contain"
             />
             <div>
-              <span className="text-lg font-bold text-white">R&D Idea Bridge</span>
+              <span className="text-lg font-bold text-white">R&D Ideal Bridge</span>
               <p className="text-xs text-yellow-400 -mt-1">Connecting Innovation</p>
             </div>
           </Link>

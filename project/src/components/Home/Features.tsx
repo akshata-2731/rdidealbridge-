@@ -59,7 +59,7 @@ const Features: React.FC = () => {
         {/* Section Header */}
         <div className="text-center mb-20">
           <h2 className="text-4xl lg:text-5xl font-extrabold text-gray-900 mb-6">
-            Why Choose <span className="text-blue-600">R&D Idea Bridge?</span>
+            Why Choose <span className="text-blue-600">R&D Ideal Bridge?</span>
           </h2>
           <p className="text-lg lg:text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed">
             Our platform provides everything you need to transform ideas into successful businesses, 

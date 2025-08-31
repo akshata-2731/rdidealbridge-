@@ -49,7 +49,7 @@ const AboutUs: React.FC = () => {
             About Us
           </h1>
           <p className="text-lg sm:text-xl text-[#FFD700] max-w-3xl mx-auto leading-relaxed">
-            R&D Idea Bridge is India’s premier startup marketplace, connecting
+            R&D Ideal Bridge is India’s premier startup marketplace, connecting
             visionary entrepreneurs with forward-thinking investors to transform
             innovative ideas into impactful realities.
           </p>
@@ -240,7 +240,7 @@ const AboutUs: React.FC = () => {
             variants={fadeUp}
             viewport={{ once: true }}
           >
-            Be part of R&D Idea Bridge and connect with visionaries to transform
+            Be part of R&D Ideal Bridge and connect with visionaries to transform
             groundbreaking ideas into reality.
           </motion.p>
           <Link

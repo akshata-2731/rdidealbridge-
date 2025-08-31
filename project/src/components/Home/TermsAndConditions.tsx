@@ -11,7 +11,7 @@ const TermsAndConditions = () => {
       <div className="text-gray-700 leading-relaxed font-sans text-base">
         <h2 className="text-2xl font-serif font-semibold text-gray-900 mt-8 mb-4 border-l-4 border-green-500 pl-4">1. Eligibility</h2>
         <p className="mb-4">
-          There are no age restrictions for participation. Any skilled or creative individual may apply. R&D Idea Bridge encourages advanced creativity and innovation across all industries.
+          There are no age restrictions for participation. Any skilled or creative individual may apply. R&D Ideal Bridge encourages advanced creativity and innovation across all industries.
         </p>
 
         <h2 className="text-2xl font-serif font-semibold text-gray-900 mt-8 mb-4 border-l-4 border-green-500 pl-4">2. Registration Fees</h2>

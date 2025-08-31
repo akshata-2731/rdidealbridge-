@@ -39,12 +39,12 @@ const Hero = () => {
               Get Started Today
               <ArrowRight className="ml-2 w-5 h-5" />
             </Link>
-            <Link
+            {/* <Link
               to="/projects"
               className="inline-flex items-center justify-center px-8 py-4 border-2 border-white text-lg font-medium rounded-xl text-white hover:bg-white hover:text-blue-800 transition-all duration-200"
             >
               Browse Projects
-            </Link>
+            </Link> */}
           </div>
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-8 text-center">

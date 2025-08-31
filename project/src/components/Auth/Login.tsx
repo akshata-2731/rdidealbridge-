@@ -64,7 +64,7 @@ const Login = () => {
           <div className="space-y-8">
             <div className="text-center">
               <h2 className="text-3xl font-bold text-gray-900">
-                Welcome to <span className="text-green-600">R&D Idea Bridge</span>
+                Welcome to <span className="text-green-600">R&D Ideal Bridge</span>
               </h2>
               <p className="mt-2 text-gray-600">
                 Please select your role to continue

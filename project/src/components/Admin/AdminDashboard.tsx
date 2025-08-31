@@ -730,7 +730,7 @@ const AdminDashboard = () => {
         ) : null}
 
         <div className="mt-12 text-center text-sm text-gray-500 border-t border-gray-300 pt-4">
-          <p>© {new Date().getFullYear()} R&D Idea Bridge. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} R&D Ideal Bridge. All rights reserved.</p>
         </div>
       </div>
     </div>

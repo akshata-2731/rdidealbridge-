@@ -9,7 +9,7 @@ const Footer = () => {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           {/* About Us */}
           <div className="md:col-span-2">
-            <h2 className="text-white text-2xl font-bold mb-4">R&D Idea Bridge</h2>
+            <h2 className="text-white text-2xl font-bold mb-4">R&D Ideal Bridge</h2>
             <p className="text-sm leading-relaxed max-w-md">
               Empowering India’s Future Founders. We connect untapped talent with visionary investors, creating a trusted digital bridge for dreamers and innovators to build the next big thing.
             </p>
@@ -97,7 +97,7 @@ const Footer = () => {
               Contact
             </Link>
           </div>
-          <p>© {new Date().getFullYear()} R&D Idea Bridge. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} R&D Ideal Bridge. All rights reserved.</p>
         </div>
       </div>
     </footer>

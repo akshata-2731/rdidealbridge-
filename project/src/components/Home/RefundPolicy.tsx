@@ -10,7 +10,7 @@ const RefundPolicy = () => {
 
       <div className="text-gray-700 leading-relaxed font-sans text-base">
         <p className="mb-6">
-          At <strong className="font-semibold">R&D Idea Bridge</strong>, we are committed to providing transparent and valuable services to entrepreneurs and investors. Please review our Refund and Return Policy carefully before completing your registration.
+          At <strong className="font-semibold">R&D Ideal Bridge</strong>, we are committed to providing transparent and valuable services to entrepreneurs and investors. Please review our Refund and Return Policy carefully before completing your registration.
         </p>
 
         <h2 className="text-2xl font-serif font-semibold text-gray-900 mt-8 mb-4 border-l-4 border-green-500 pl-4">1. Non-Refundable Registration Fees</h2>
@@ -71,7 +71,7 @@ const RefundPolicy = () => {
       </div>
 
       <div className="mt-12 text-center text-sm text-gray-500 border-t border-gray-300 pt-4">
-        <p>© {new Date().getFullYear()} R&D Idea Bridge. All rights reserved.</p>
+        <p>© {new Date().getFullYear()} R&D Ideal Bridge. All rights reserved.</p>
       </div>
     </div>
   );
