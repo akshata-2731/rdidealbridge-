@@ -1,5 +1,5 @@
 import React from "react";
-import { Mail, Phone, MapPin, Facebook, Twitter, Instagram, Linkedin } from "lucide-react";
+import { Mail, Phone, MapPin, Twitter, Instagram, Linkedin } from "lucide-react";
 import { Link } from "react-router-dom";
 
 const Footer = () => {
@@ -14,16 +14,28 @@ const Footer = () => {
               Empowering India’s Future Founders. We connect untapped talent with visionary investors, creating a trusted digital bridge for dreamers and innovators to build the next big thing.
             </p>
             <div className="mt-6 flex space-x-4">
-              <a href="https://facebook.com" className="text-gray-400 hover:text-white transition">
-                <Facebook className="w-5 h-5" />
-              </a>
-              <a href="https://twitter.com" className="text-gray-400 hover:text-white transition">
+              <a
+                href="https://x.com/r_bridge83553?t=6oVP-QzjPSGm_pyt1X-aOQ&s=08"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-gray-400 hover:text-white transition"
+              >
                 <Twitter className="w-5 h-5" />
               </a>
-              <a href="https://instagram.com" className="text-gray-400 hover:text-white transition">
+              <a
+                href="https://www.instagram.com/rdidealbridge?igsh=emEwdTlwM3Jrbmp1"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-gray-400 hover:text-white transition"
+              >
                 <Instagram className="w-5 h-5" />
               </a>
-              <a href="https://linkedin.com" className="text-gray-400 hover:text-white transition">
+              <a
+                href="https://www.linkedin.com/company/r-d-ideal-bridge/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-gray-400 hover:text-white transition"
+              >
                 <Linkedin className="w-5 h-5" />
               </a>
             </div>
@@ -35,7 +47,10 @@ const Footer = () => {
             <ul className="space-y-3 text-sm">
               <li className="flex items-center gap-3">
                 <Mail className="w-5 h-5 text-green-400" />
-                <a href="mailto:contact@rdideabridge.com" className="hover:text-white transition">
+                <a
+                  href="mailto:contact@rdideabridge.com"
+                  className="hover:text-white transition"
+                >
                   contact@rdideabridge.com
                 </a>
               </li>

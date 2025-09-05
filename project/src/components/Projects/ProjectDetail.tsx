@@ -1,6 +1,7 @@
+// ProjectDetail.tsx
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, Users, Calendar, TrendingUp, Target, Star, MapPin, Globe, Mail } from 'lucide-react';
+import { ArrowLeft, Users, Calendar, TrendingUp, Target, Star } from 'lucide-react';
 import axios from 'axios';
 import { useAuth } from '../../contexts/AuthContext';
 
@@ -10,11 +11,12 @@ const ProjectDetail: React.FC = () => {
   const [project, setProject] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [successMessage, setSuccessMessage] = useState(''); // New state for success message
 
   useEffect(() => {
     const fetchProject = async () => {
       try {
-        const response = await axios.get(`http://localhost:5000/api/projects/${id}`, {
+        const response = await axios.get(`https://rdidealbridge.com/api/projects/${id}`, {
           headers: { Authorization: `Bearer ${token}` },
           withCredentials: true,
         });
@@ -40,46 +42,15 @@ const ProjectDetail: React.FC = () => {
     }
     try {
       await axios.post(
-        'http://localhost:5000/api/investor/contact-admin',
-        { projectId: id, requestType: 'express-interest', message: `Investor ${user.name} is interested in project ${project.title}` },
+        'https://rdidealbridge.com/api/investor/contact-admin', // Corrected URL
+        { projectId: id, requestType: 'express-interest', message: `An investor is interested in project ${project.title}` },
         { headers: { Authorization: `Bearer ${token}` }, withCredentials: true }
       );
-      setError('Request sent to Ideal Bridge successfully');
+      setSuccessMessage(`Interest expressed successfully for ${project.title}! The entrepreneur has been notified.`);
+      setError('');
     } catch (err: any) {
       setError(err.response?.data?.message || 'Failed to send request to admin');
-    }
-  };
-
-  const handleContactEntrepreneur = () => {
-    if (user?.role !== 'investor') {
-      setError('Only investors can contact entrepreneurs');
-      return;
-    }
-    if (!user?.email || !project?.creator?.email) {
-      setError('Unable to send email: User or creator email not found');
-      return;
-    }
-    const subject = encodeURIComponent(`Interest in Your Project: ${project.title}`);
-    const body = encodeURIComponent(
-      `Dear ${project.creator.name},\n\nI am interested in your project "${project.title}" on R&D Idea Bridge. I would like to discuss potential investment opportunities. Please let me know a convenient time to connect.\n\nBest regards,\n${user.name || 'Investor'}`
-    );
-    window.location.href = `mailto:${project.creator.email}?subject=${subject}&body=${body}`;
-  };
-
-  const handleScheduleCall = async () => {
-    if (user?.role !== 'investor') {
-      setError('Only investors can schedule calls');
-      return;
-    }
-    try {
-      await axios.post(
-        'http://localhost:5000/api/investor/contact-admin',
-        { projectId: id, requestType: 'schedule-call', message: `Investor ${user.name} requests to schedule a call for project ${project.title}` },
-        { headers: { Authorization: `Bearer ${token}` }, withCredentials: true }
-      );
-      setError('Request sent to Ideal Bridge successfully');
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to send request to admin');
+      setSuccessMessage('');
     }
   };
 
@@ -136,6 +107,13 @@ const ProjectDetail: React.FC = () => {
             Back to projects
           </Link>
           
+          {/* Success Message */}
+          {successMessage && (
+            <div className="mb-6 bg-green-50 border border-green-200 rounded-lg p-4">
+              <p className="text-green-700">{successMessage}</p>
+            </div>
+          )}
+
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-8">
             <div className="flex justify-between items-start mb-6">
               <div className="flex-1">
@@ -259,41 +237,10 @@ const ProjectDetail: React.FC = () => {
               </div>
               
               <div className="space-y-3">
-                <div className="flex items-center text-sm text-gray-600">
+                {/* <div className="flex items-center text-sm text-gray-600">
                   <MapPin className="w-4 h-4 mr-2" />
                   Mumbai, India
-                </div>
-                <div className="flex items-center text-sm text-gray-600">
-                  <Globe className="w-4 h-4 mr-2" />
-                  5+ years experience
-                </div>
-              </div>
-              
-              <div className="mt-6 space-y-2">
-                <button
-                  onClick={handleContactEntrepreneur}
-                  disabled={user?.role !== 'investor'}
-                  className={`w-full py-2 px-4 rounded-lg flex items-center justify-center transition-colors ${
-                    user?.role === 'investor'
-                      ? 'bg-blue-600 text-white hover:bg-blue-700'
-                      : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                  }`}
-                >
-                  <Mail className="w-4 h-4 mr-2" />
-                  Contact Entrepreneur
-                </button>
-                <button
-                  onClick={handleScheduleCall}
-                  disabled={user?.role !== 'investor'}
-                  className={`w-full py-2 px-4 rounded-lg flex items-center justify-center transition-colors ${
-                    user?.role === 'investor'
-                      ? 'border border-gray-300 text-gray-700 hover:bg-gray-50'
-                      : 'border border-gray-300 text-gray-500 cursor-not-allowed'
-                  }`}
-                >
-                  <Mail className="w-4 h-4 mr-2" />
-                  Request to Schedule Call
-                </button>
+                </div> */}
               </div>
             </div>
 

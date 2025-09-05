@@ -1,6 +1,8 @@
 const express = require('express');
+const router = express.Router();
 const {
   createProject,
+  updateProject,
   getProjects,
   getDraftProjects,
   getPublishedProjects,
@@ -17,11 +19,28 @@ const {
   updateInvestorRequest,
 } = require('../controllers/project-controller');
 const { verifyToken } = require('../controllers/user-controller');
+const checkSubscription = require('../middleware/checkSubsciption'); // Add this import
+const multer = require('multer');
 
-const router = express.Router();
+// Configure multer
+const storage = multer.memoryStorage();
+const upload = multer({
+  storage,
+  fileFilter: (req, file, cb) => {
+    const allowedTypes = [
+      'application/pdf',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    ];
+    if (allowedTypes.includes(file.mimetype)) cb(null, true);
+    else cb(new Error('Invalid file type. Only PDF and DOCX are allowed'), false);
+  },
+  limits: { fileSize: 10 * 1024 * 1024 },
+});
 
-router.post('/projects', verifyToken, createProject);
-router.get('/projects', getProjects);
+// Apply subscription check to routes that require payment
+router.post('/projects', verifyToken, upload.array('documents', 3), createProject);
+router.put('/projects/:id', verifyToken, upload.array('documents', 3), updateProject);
+router.get('/projects', verifyToken, checkSubscription, getProjects); // For investors viewing projects
 router.get('/projects/draft', verifyToken, getDraftProjects);
 router.get('/projects/published', verifyToken, getPublishedProjects);
 router.get('/projects/:id', verifyToken, getProjectById);
@@ -35,5 +54,4 @@ router.get('/stats', verifyToken, getStats);
 router.post('/investor/contact-admin', verifyToken, contactAdmin);
 router.get('/investor/requests', verifyToken, getInvestorRequests);
 router.put('/investor/requests/:id', verifyToken, updateInvestorRequest);
-
 module.exports = router;

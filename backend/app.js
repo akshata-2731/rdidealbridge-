@@ -1,3 +1,6 @@
+// Load environment variables FIRST
+require('dotenv').config();
+
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
@@ -5,55 +8,64 @@ const cookieParser = require('cookie-parser');
 const userRoutes = require('./routes/user-routes');
 const projectRoutes = require('./routes/project-routes');
 const multer = require('multer');
-const cloudinary = require('cloudinary').v2;
-const path = require('path');
-require('dotenv').config();
+const paymentRoutes = require('./routes/payment-routes');
+const AWS = require('aws-sdk');
 
 const app = express();
 
-// Cloudinary configuration
-cloudinary.config({
-  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-  api_key: process.env.CLOUDINARY_API_KEY,
-  api_secret: process.env.CLOUDINARY_API_SECRET,
+// Debug: Check if Razorpay environment variables are loaded
+console.log('RAZORPAY_KEY_ID:', process.env.RAZORPAY_KEY_ID ? 'Loaded' : 'Missing');
+console.log('RAZORPAY_KEY_SECRET:', process.env.RAZORPAY_KEY_SECRET ? 'Loaded' : 'Missing');
+
+// Configure AWS S3
+const s3 = new AWS.S3({
+  accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+  secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+  region: process.env.AWS_REGION,
 });
 
-// Multer configuration
-const storage = multer.memoryStorage(); // Store files in memory for Cloudinary upload
+const storage = multer.memoryStorage();
 const fileFilter = (req, file, cb) => {
   const allowedTypes = [
-    'image/jpeg', 'image/png',
-    'application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    'video/mp4', 'video/mpeg'
+    'application/pdf',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   ];
-  if (allowedTypes.includes(file.mimetype)) {
-    cb(null, true);
-  } else {
-    cb(new Error('Invalid file type. Only JPEG, PNG, PDF, DOCX, MP4, and MPEG are allowed.'), false);
-  }
+  if (allowedTypes.includes(file.mimetype)) cb(null, true);
+  else cb(new Error('Invalid file type. Only PDF and DOCX are allowed'), false);
 };
 
 const upload = multer({
   storage,
   fileFilter,
-  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB
 });
 
-// Middleware
-app.use(cors({ origin: 'http://localhost:5173', credentials: true }));
 app.use(express.json());
 app.use(cookieParser());
+app.use(cors({
+  origin: ['http://localhost:5173','https://rdidealbridge.com'],
+  credentials: true
+}));
 
 // Routes
 app.use('/api', userRoutes);
 app.use('/api', projectRoutes);
+app.use('/api', paymentRoutes);
 
 // Multer for project routes
-app.use('/api/projects', upload.fields([
-  { name: 'images', maxCount: 5 },
-  { name: 'documents', maxCount: 3 },
-  { name: 'videos', maxCount: 2 },
-]));
+app.use('/api/projects', upload.array('documents', 3));
+
+
+
+
+// --------------------
+// Serve Frontend (Static)
+// --------------------
+const frontendPath = path.join(__dirname, '../project/dist');
+app.use(express.static(frontendPath));
+app.get('*', (req, res) => {
+  res.sendFile(path.resolve(frontendPath, 'index.html'));
+});
 
 // MongoDB connection
 mongoose

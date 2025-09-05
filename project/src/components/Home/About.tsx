@@ -109,7 +109,7 @@ const AboutUs: React.FC = () => {
             variants={fadeUp}
             viewport={{ once: true }}
           >
-            Why Choose <span className="text-[#FFD700]">R&D Idea Bridge</span>
+            Why Choose <span className="text-[#FFD700]">R&D Ideal Bridge</span>
           </motion.h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
             {[
@@ -188,34 +188,35 @@ const AboutUs: React.FC = () => {
             Driven by passion and focused on impact, our team is committed to
             shaping India’s innovation ecosystem.
           </motion.p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-            {[
-              { name: "Raju Akurathi", role: "Founder & CEO", image: Raju },
-              { name: "Arcot Bhargavi", role: "Co-founder & HR Operations", image: acort },
-            ].map((member, i) => (
-              <motion.div
-                key={i}
-                className="bg-gray-50 rounded-xl shadow-md overflow-hidden transition-all duration-200 transform hover:scale-105 hover:shadow-lg"
-                initial="hidden"
-                whileInView="visible"
-                custom={i}
-                variants={fadeUp}
-                viewport={{ once: true }}
-              >
-                <img
-                  src={member.image}
-                  alt={member.name || "Team Member"}
-                  className="w-full h-56 object-cover"
-                />
-                <div className="p-6">
-                  <h3 className="text-lg font-semibold text-[#0D1B2A]">
-                    {member.name}
-                  </h3>
-                  <p className="text-gray-600 text-sm mt-1">{member.role}</p>
-                </div>
-              </motion.div>
-            ))}
-          </div>
+<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-8 justify-center">
+  {[
+    { name: "Raju Akurathi", role: "Founder & CEO", image: Raju },
+    { name: "Arcot Bhargavi", role: "Co-founder & HR Operations", image: acort },
+  ].map((member, i) => (
+    <motion.div
+      key={i}
+      className="bg-gray-50 rounded-xl shadow-md overflow-hidden transition-all duration-200 transform hover:scale-105 hover:shadow-lg p-6 flex flex-col items-center"
+      initial="hidden"
+      whileInView="visible"
+      custom={i}
+      variants={fadeUp}
+      viewport={{ once: true }}
+    >
+      <img
+        src={member.image}
+        alt={member.name || "Team Member"}
+        className="w-40 h-40 rounded-full object-cover border-4 border-gray-200 shadow-md"
+      />
+      <div className="mt-6 text-center">
+        <h3 className="text-lg font-semibold text-[#0D1B2A]">
+          {member.name}
+        </h3>
+        <p className="text-gray-600 text-sm mt-1">{member.role}</p>
+      </div>
+    </motion.div>
+  ))}
+</div>
+  
         </div>
       </section>
 

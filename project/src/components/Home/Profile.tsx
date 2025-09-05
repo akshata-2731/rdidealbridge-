@@ -1,31 +1,35 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import axios from 'axios';
-import { Save, Edit, X, Linkedin, Twitter, Briefcase } from 'lucide-react';
+import { Save, Edit, X, Linkedin, Twitter, Briefcase, Upload, AlertCircle } from 'lucide-react';
 
 interface User {
   id: string;
   name: string;
   email: string;
-  role: 'entrepreneur' | 'investor' | 'admin';
+  role: 'entrepreneur' | 'investor' | 'admin' | 'employee' | 'brand_ambassador';
+  phone?: string;
+  profilePic?: string;
+  customId?: string;
   status: 'active' | 'pending' | 'suspended';
   subscription: 'Active' | 'Pending Payment' | 'Suspended';
   joinDate: string;
-  profilePicture?: string;
   socials?: { linkedin?: string; twitter?: string };
   interests?: string[];
   investments?: { name: string; year: number; description: string }[];
 }
 
 const Profile: React.FC = () => {
-  const { token, isAuthenticated } = useAuth();
+  const { user: authUser, token, isAuthenticated, updateProfile } = useAuth();
   const navigate = useNavigate();
   const [profile, setProfile] = useState<User | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState<any>({});
+  const [profilePic, setProfilePic] = useState<File | null>(null);
+  const [profilePicPreview, setProfilePicPreview] = useState<string>('');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -33,21 +37,48 @@ const Profile: React.FC = () => {
       return;
     }
 
-    const fetchProfile = async () => {
-      try {
-        const res = await axios.get('http://localhost:5000/api/user', {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        setProfile(res.data.user);
-        setFormData(res.data.user);
-      } catch (err: any) {
-        console.error('Error fetching profile:', err);
-        setError('Failed to load profile');
+    // Set profile data from auth context
+    if (authUser) {
+      setProfile(authUser as User);
+      setFormData(authUser);
+      if (authUser.profilePic) {
+        setProfilePicPreview(authUser.profilePic);
       }
-    };
+    }
+  }, [isAuthenticated, authUser, navigate]);
 
-    fetchProfile();
-  }, [isAuthenticated, token, navigate]);
+  const handleProfilePicChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      // Validate file type
+      const validTypes = ['image/jpeg', 'image/png', 'image/jpg', 'image/gif'];
+      if (!validTypes.includes(file.type)) {
+        setError('Please select a valid image file (JPEG, PNG, JPG, GIF)');
+        return;
+      }
+
+      // Validate file size (5MB)
+      if (file.size > 5 * 1024 * 1024) {
+        setError('Profile picture must be less than 5MB');
+        return;
+      }
+
+      setProfilePic(file);
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setProfilePicPreview(e.target?.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const removeProfilePic = () => {
+    setProfilePic(null);
+    setProfilePicPreview(profile?.profilePic || '');
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -57,18 +88,27 @@ const Profile: React.FC = () => {
     e.preventDefault();
     setError('');
     setSuccess('');
+    
     try {
-      const res = await axios.put(
-        'http://localhost:5000/api/user',
-        formData,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      setProfile(res.data.user);
+      const updatedUser = await updateProfile(formData, profilePic);
+      setProfile(updatedUser);
       setSuccess('Profile updated successfully');
       setIsEditing(false);
+      setProfilePic(null); // Reset profile pic after successful upload
     } catch (err: any) {
       console.error('Error updating profile:', err);
-      setError(err.response?.data?.message || 'Failed to update profile');
+      setError(err.message || 'Failed to update profile');
+    }
+  };
+
+  const handleCancel = () => {
+    setIsEditing(false);
+    setFormData(profile);
+    setProfilePic(null);
+    setProfilePicPreview(profile?.profilePic || '');
+    setError('');
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
     }
   };
 
@@ -83,20 +123,52 @@ const Profile: React.FC = () => {
       <div className="bg-white p-6 rounded-lg shadow space-y-6">
         {/* Profile header */}
         <div className="flex items-center space-x-6">
-          <img
-            src={profile.profilePicture || 'https://via.placeholder.com/120'}
-            alt="Profile"
-            className="w-28 h-28 rounded-full object-cover border"
-          />
+          <div className="relative">
+            <img
+              src={profilePicPreview || profile.profilePic || 'https://via.placeholder.com/120'}
+              alt="Profile"
+              className="w-28 h-28 rounded-full object-cover border"
+            />
+            {isEditing && (
+              <div className="absolute bottom-0 right-0">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleProfilePicChange}
+                  className="hidden"
+                  id="profilePic"
+                />
+                <label
+                  htmlFor="profilePic"
+                  className="cursor-pointer bg-blue-600 text-white p-2 rounded-full text-sm hover:bg-blue-700 transition-colors"
+                >
+                  <Upload className="w-4 h-4" />
+                </label>
+              </div>
+            )}
+          </div>
           <div>
             <h2 className="text-2xl font-bold">{profile.name}</h2>
             <p className="text-gray-600">{profile.email}</p>
+            {profile.phone && <p className="text-gray-600">{profile.phone}</p>}
+            {profile.customId && <p className="text-sm text-gray-500">ID: {profile.customId}</p>}
             <p className="text-sm text-gray-500">Joined: {new Date(profile.joinDate).toLocaleDateString()}</p>
           </div>
         </div>
 
-        {success && <div className="p-3 bg-green-100 text-green-800 rounded-lg">{success}</div>}
-        {error && <div className="p-3 bg-red-100 text-red-800 rounded-lg">{error}</div>}
+        {success && (
+          <div className="p-3 bg-green-100 text-green-800 rounded-lg flex items-center">
+            <CheckCircle className="w-5 h-5 mr-2" />
+            {success}
+          </div>
+        )}
+        {error && (
+          <div className="p-3 bg-red-100 text-red-800 rounded-lg flex items-center">
+            <AlertCircle className="w-5 h-5 mr-2" />
+            {error}
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Editable fields */}
@@ -111,6 +183,7 @@ const Profile: React.FC = () => {
               className="mt-1 w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100"
             />
           </div>
+          
           <div>
             <label className="block text-sm font-medium text-gray-700">Email</label>
             <input
@@ -120,6 +193,19 @@ const Profile: React.FC = () => {
               onChange={handleInputChange}
               disabled={!isEditing}
               className="mt-1 w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700">Phone Number</label>
+            <input
+              type="tel"
+              name="phone"
+              value={formData.phone || ''}
+              onChange={handleInputChange}
+              disabled={!isEditing}
+              className="mt-1 w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100"
+              placeholder="Enter your phone number"
             />
           </div>
 
@@ -138,8 +224,10 @@ const Profile: React.FC = () => {
               }
               disabled={!isEditing}
               className="mt-1 w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100"
+              placeholder="https://linkedin.com/in/yourprofile"
             />
           </div>
+          
           <div>
             <label className="block text-sm font-medium text-gray-700">Twitter</label>
             <input
@@ -154,6 +242,7 @@ const Profile: React.FC = () => {
               }
               disabled={!isEditing}
               className="mt-1 w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100"
+              placeholder="https://twitter.com/yourprofile"
             />
           </div>
 
@@ -200,29 +289,25 @@ const Profile: React.FC = () => {
               <>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center"
                 >
-                  <Save className="w-4 h-4 inline mr-1" /> Save
+                  <Save className="w-4 h-4 mr-1" /> Save
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    setIsEditing(false);
-                    setFormData(profile);
-                    setError('');
-                  }}
-                  className="px-4 py-2 bg-gray-300 text-gray-800 rounded-lg hover:bg-gray-400"
+                  onClick={handleCancel}
+                  className="px-4 py-2 bg-gray-300 text-gray-800 rounded-lg hover:bg-gray-400 flex items-center"
                 >
-                  <X className="w-4 h-4 inline mr-1" /> Cancel
+                  <X className="w-4 h-4 mr-1" /> Cancel
                 </button>
               </>
             ) : (
               <button
                 type="button"
                 onClick={() => setIsEditing(true)}
-                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center"
               >
-                <Edit className="w-4 h-4 inline mr-1" /> Edit Profile
+                <Edit className="w-4 h-4 mr-1" /> Edit Profile
               </button>
             )}
           </div>

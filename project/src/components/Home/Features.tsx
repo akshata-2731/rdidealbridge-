@@ -63,9 +63,9 @@ const Features: React.FC = () => {
           </h2>
           <p className="text-lg lg:text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed">
             Our platform provides everything you need to transform ideas into successful businesses, 
-            combining <span className="text-blue-600 font-medium">innovation</span>, 
-            <span className="text-green-600 font-medium">investment</span>, and 
-            <span className="text-purple-600 font-medium">trust</span>.
+            combining <span className="text-blue-600 font-medium"> innovation</span>, 
+            <span className="text-green-600 font-medium"> investment</span>, and 
+            <span className="text-purple-600 font-medium"> trust</span>.
           </p>
         </div>
 

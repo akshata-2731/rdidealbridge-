@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
-import { User, LogOut, Menu, X } from "lucide-react";
+import { User, LogOut, Menu, X, Briefcase } from "lucide-react";
 import logo from "../../assets/logo.jpg";
 
 const Header: React.FC = () => {
@@ -62,7 +62,13 @@ const Header: React.FC = () => {
                       ? "/entrepreneur-dashboard"
                       : userRole === "admin"
                       ? "/admin-dashboard"
-                      : "/investor-dashboard"
+                      : userRole === "investor"
+                      ? "/investor-dashboard"
+                      : userRole === "employee"
+                      ? "/employee-dashboard"
+                      : userRole === "brand_ambassador"
+                      ? "/brand-ambassador-dashboard"
+                      : "/"
                   }
                   className="hover:text-yellow-400 transition-colors"
                 >
@@ -82,9 +88,17 @@ const Header: React.FC = () => {
               </>
             ) : (
               <>
+                         <Link
+                  to="/staff-login"
+                  className="flex items-center hover:text-yellow-400 transition-colors"
+                >
+                  <Briefcase className="w-4 h-4 mr-1" />
+                  Emp Login
+                </Link>
                 <Link to="/login" className="hover:text-yellow-400 transition-colors">
                   Login
                 </Link>
+     
                 <Link
                   to="/register"
                   className="bg-yellow-400 text-blue-800 px-4 py-2 rounded-lg hover:bg-yellow-500 hover:text-blue-900 transition-colors"
@@ -150,7 +164,7 @@ const Header: React.FC = () => {
                 to="/about"
                 onClick={() => setIsMenuOpen(false)}
                 className="block hover:text-yellow-400 transition-colors"
-              >
+                >
                 About Us
               </Link>
               <Link
@@ -169,7 +183,13 @@ const Header: React.FC = () => {
                         ? "/entrepreneur-dashboard"
                         : userRole === "admin"
                         ? "/admin-dashboard"
-                        : "/investor-dashboard"
+                        : userRole === "investor"
+                        ? "/investor-dashboard"
+                        : userRole === "employee"
+                        ? "/employee-dashboard"
+                        : userRole === "brand_ambassador"
+                        ? "/brand-ambassador-dashboard"
+                        : "/"
                     }
                     onClick={() => setIsMenuOpen(false)}
                     className="block hover:text-yellow-400 transition-colors"
@@ -211,6 +231,14 @@ const Header: React.FC = () => {
                     className="block hover:text-yellow-400 transition-colors"
                   >
                     Login
+                  </Link>
+                  <Link
+                    to="/staff-login"
+                    onClick={() => setIsMenuOpen(false)}
+                    className="flex items-center hover:text-yellow-400 transition-colors"
+                  >
+                    <Briefcase className="w-4 h-4 mr-1" />
+                    Staff Login
                   </Link>
                   <Link
                     to="/register"

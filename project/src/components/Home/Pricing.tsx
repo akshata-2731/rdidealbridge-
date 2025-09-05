@@ -6,7 +6,7 @@ const Pricing: React.FC = () => {
   const plans = [
     {
       name: 'Entrepreneur',
-      price: '₹2,000',
+      price: '₹2360/-',
       period: 'per year',
       description: 'Perfect for innovators ready to showcase their ideas',
       features: [
@@ -25,7 +25,7 @@ const Pricing: React.FC = () => {
     },
     {
       name: 'Investor',
-      price: '₹5,000',
+      price: '₹11,800/-',
       period: 'one-time (valid until investment)',
       description: 'For investors seeking high-potential startups',
       features: [

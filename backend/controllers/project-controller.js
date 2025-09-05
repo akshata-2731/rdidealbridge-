@@ -2,10 +2,34 @@ const Project = require('../model/project-model');
 const User = require('../model/User');
 const InvestorRequest = require('../model/investorRequest-model');
 const mongoose = require('mongoose');
-const cloudinary = require('cloudinary').v2;
+const AWS = require('aws-sdk');
+const { v4: uuidv4 } = require('uuid');
+
+// AWS S3 Config
+const s3 = new AWS.S3({
+  accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+  secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+  region: process.env.AWS_REGION,
+});
+
+// Helper: Upload a single file buffer to S3
+const uploadToS3 = async (file, folder) => {
+  const params = {
+    Bucket: process.env.AWS_BUCKET_NAME,
+    Key: `${folder}/${uuidv4()}-${file.originalname}`,
+    Body: file.buffer,
+    ContentType: file.mimetype,
+    // ACL: 'public-read',
+  };
+  const result = await s3.upload(params).promise();
+  return result.Location;
+};
 
 const createProject = async (req, res) => {
   try {
+    console.log('Received request body:', req.body);
+    console.log('Received files:', req.files);
+
     const {
       title,
       industry,
@@ -20,26 +44,44 @@ const createProject = async (req, res) => {
       tags,
     } = req.body;
 
+    // Log each field individually
+    console.log('Title:', title, typeof title);
+    console.log('Industry:', industry, typeof industry);
+    console.log('Description:', description, typeof description);
+    console.log('ShortDescription:', shortDescription, typeof shortDescription);
+    console.log('FundingAsk:', fundingAsk, typeof fundingAsk);
+    console.log('Stage:', stage, typeof stage);
+    console.log('TeamSize:', teamSize, typeof teamSize);
+    console.log('Tags:', tags, typeof tags);
+
     if (!req.user) {
       return res.status(401).json({ message: 'Authentication required' });
     }
 
     const { id: userId, role, isBlocked } = req.user;
 
-    if (isBlocked) {
-      return res.status(403).json({ message: 'Your account is blocked' });
+    if (isBlocked) return res.status(403).json({ message: 'Your account is blocked' });
+    if (role !== 'entrepreneur') return res.status(403).json({ message: 'Only entrepreneurs can create projects' });
+
+    // Enhanced validation with specific error messages
+    const missingFields = [];
+    if (!title || title.trim() === '') missingFields.push('title');
+    if (!industry || industry.trim() === '') missingFields.push('industry');
+    if (!description || description.trim() === '') missingFields.push('description');
+    if (!shortDescription || shortDescription.trim() === '') missingFields.push('shortDescription');
+    if (!fundingAsk || fundingAsk.toString().trim() === '') missingFields.push('fundingAsk');
+    if (!stage || stage.trim() === '') missingFields.push('stage');
+    if (!teamSize || teamSize.toString().trim() === '') missingFields.push('teamSize');
+
+    if (missingFields.length > 0) {
+      console.log('Missing fields:', missingFields);
+      return res.status(400).json({ 
+        message: 'Missing required fields',
+        missingFields: missingFields 
+      });
     }
 
-    if (role !== 'entrepreneur') {
-      return res.status(403).json({ message: 'Only entrepreneurs can create projects' });
-    }
-
-    // Input validation
-    if (!title || !industry || !description || !shortDescription || !fundingAsk || !stage || !teamSize) {
-      return res.status(400).json({ message: 'Missing required fields' });
-    }
-
-    if (isNaN(Number(fundingAsk)) || Number(fundingAsk) < 0) {
+    if (isNaN(Number(fundingAsk)) || Number(fundingAsk) <= 0) {
       return res.status(400).json({ message: 'Invalid funding ask amount' });
     }
 
@@ -51,73 +93,57 @@ const createProject = async (req, res) => {
       return res.status(400).json({ message: 'Short description must be under 150 characters' });
     }
 
-    // Handle file uploads to Cloudinary
-    const images = [];
+    // Parse tags - handle various formats
+    let parsedTags = [];
+    if (tags) {
+      try {
+        if (typeof tags === 'string') {
+          if (tags.startsWith('[') && tags.endsWith(']')) {
+            parsedTags = JSON.parse(tags);
+          } else {
+            parsedTags = tags.split(',').map(tag => tag.trim()).filter(tag => tag);
+          }
+        } else if (Array.isArray(tags)) {
+          parsedTags = tags;
+        }
+        
+        if (!Array.isArray(parsedTags)) {
+          throw new Error('Tags must be an array');
+        }
+      } catch (err) {
+        console.error('Tags parsing error:', err);
+        return res.status(400).json({ 
+          message: 'Invalid tags format. Please provide an array or comma-separated list' 
+        });
+      }
+    }
+
+    console.log('Parsed tags:', parsedTags);
+
+    // Upload documents to S3
     const documents = [];
-    const videos = [];
-
-    if (req.files?.images) {
-      const imageFiles = Array.isArray(req.files.images) ? req.files.images : [req.files.images];
-      for (const file of imageFiles) {
-        const result = await cloudinary.uploader.upload_stream({
-          folder: 'projects/images',
-          resource_type: 'image',
-          upload_preset: process.env.CLOUDINARY_UPLOAD_PRESET,
-        }, (error, result) => {
-          if (error) throw new Error('Image upload failed');
-          return result;
-        }).end(file.buffer);
-        images.push(result.secure_url);
-      }
-    }
-
-    if (req.files?.documents) {
-      const docFiles = Array.isArray(req.files.documents) ? req.files.documents : [req.files.documents];
-      for (const file of docFiles) {
-        const result = await cloudinary.uploader.upload_stream({
-          folder: 'projects/documents',
-          resource_type: 'raw',
-          upload_preset: process.env.CLOUDINARY_UPLOAD_PRESET,
-        }, (error, result) => {
-          if (error) throw new Error('Document upload failed');
-          return result;
-        }).end(file.buffer);
-        documents.push(result.secure_url);
-      }
-    }
-
-    if (req.files?.videos) {
-      const videoFiles = Array.isArray(req.files.videos) ? req.files.videos : [req.files.videos];
-      for (const file of videoFiles) {
-        const result = await cloudinary.uploader.upload_stream({
-          folder: 'projects/videos',
-          resource_type: 'video',
-          upload_preset: process.env.CLOUDINARY_UPLOAD_PRESET,
-        }, (error, result) => {
-          if (error) throw new Error('Video upload failed');
-          return result;
-        }).end(file.buffer);
-        videos.push(result.secure_url);
+    if (req.files && req.files.length > 0) {
+      for (const file of req.files) {
+        const url = await uploadToS3(file, 'projects/documents');
+        documents.push(url);
       }
     }
 
     const project = new Project({
-      title,
-      industry,
-      description,
-      shortDescription,
+      title: title.trim(),
+      industry: industry.trim(),
+      description: description.trim(),
+      shortDescription: shortDescription.trim(),
       mvpStatus: mvpStatus || 'concept',
       fundingAsk: Number(fundingAsk),
-      stage: stage || 'idea',
+      stage: stage,
       teamSize: Number(teamSize),
       marketAnalysis: marketAnalysis || '',
       financialProjections: financialProjections || '',
-      tags: Array.isArray(tags) ? tags.map(tag => tag.trim()) : [],
+      tags: parsedTags.map(tag => tag.trim()),
       creator: userId,
       status: 'draft',
-      images,
       documents,
-      videos,
     });
 
     await project.save();
@@ -138,16 +164,12 @@ const updateProject = async (req, res) => {
     if (!req.user || req.user.isBlocked) {
       return res.status(403).json({ message: req.user ? 'Your account is blocked' : 'Authentication required' });
     }
-
     if (req.user.role !== 'entrepreneur') {
       return res.status(403).json({ message: 'Only entrepreneurs can update projects' });
     }
 
     const project = await Project.findById(id);
-    if (!project) {
-      return res.status(404).json({ message: 'Project not found' });
-    }
-
+    if (!project) return res.status(404).json({ message: 'Project not found' });
     if (project.creator.toString() !== req.user.id) {
       return res.status(403).json({ message: 'You can only update your own projects' });
     }
@@ -166,7 +188,6 @@ const updateProject = async (req, res) => {
       tags,
     } = req.body;
 
-    // Update fields
     project.title = title || project.title;
     project.industry = industry || project.industry;
     project.description = description || project.description;
@@ -177,53 +198,12 @@ const updateProject = async (req, res) => {
     project.teamSize = teamSize ? Number(teamSize) : project.teamSize;
     project.marketAnalysis = marketAnalysis || project.marketAnalysis;
     project.financialProjections = financialProjections || project.financialProjections;
-    project.tags = Array.isArray(tags) ? tags.map(tag => tag.trim()) : project.tags;
+    project.tags = tags ? JSON.parse(tags).map(tag => tag.trim()) : project.tags;
 
-    // Handle file uploads to Cloudinary
-    if (req.files) {
-      if (req.files.images) {
-        const imageFiles = Array.isArray(req.files.images) ? req.files.images : [req.files.images];
-        for (const file of imageFiles) {
-          const result = await cloudinary.uploader.upload_stream({
-            folder: 'projects/images',
-            resource_type: 'image',
-            upload_preset: process.env.CLOUDINARY_UPLOAD_PRESET,
-          }, (error, result) => {
-            if (error) throw new Error('Image upload failed');
-            return result;
-          }).end(file.buffer);
-          project.images.push(result.secure_url);
-        }
-      }
-
-      if (req.files.documents) {
-        const docFiles = Array.isArray(req.files.documents) ? req.files.documents : [req.files.documents];
-        for (const file of docFiles) {
-          const result = await cloudinary.uploader.upload_stream({
-            folder: 'projects/documents',
-            resource_type: 'raw',
-            upload_preset: process.env.CLOUDINARY_UPLOAD_PRESET,
-          }, (error, result) => {
-            if (error) throw new Error('Document upload failed');
-            return result;
-          }).end(file.buffer);
-          project.documents.push(result.secure_url);
-        }
-      }
-
-      if (req.files.videos) {
-        const videoFiles = Array.isArray(req.files.videos) ? req.files.videos : [req.files.videos];
-        for (const file of videoFiles) {
-          const result = await cloudinary.uploader.upload_stream({
-            folder: 'projects/videos',
-            resource_type: 'video',
-            upload_preset: process.env.CLOUDINARY_UPLOAD_PRESET,
-          }, (error, result) => {
-            if (error) throw new Error('Video upload failed');
-            return result;
-          }).end(file.buffer);
-          project.videos.push(result.secure_url);
-        }
+    if (req.files && req.files.length > 0) {
+      for (const file of req.files) {
+        const url = await uploadToS3(file, 'projects/documents');
+        project.documents.push(url);
       }
     }
 
@@ -237,9 +217,16 @@ const updateProject = async (req, res) => {
 
 const getProjects = async (req, res) => {
   try {
-    const projects = await Project.find({ status: 'published' })
-      .populate('creator', 'name email')
-      .sort({ createdAt: -1 });
+    let projects;
+    if (req.user && req.user.role === 'entrepreneur') {
+      projects = await Project.find({ creator: req.user.id })
+        .populate('creator', 'name email')
+        .sort({ createdAt: -1 });
+    } else {
+      projects = await Project.find({ status: 'published' })
+        .populate('creator', 'name email')
+        .sort({ createdAt: -1 });
+    }
     res.status(200).json({ projects });
   } catch (err) {
     console.error('Get projects error:', err);
@@ -370,7 +357,7 @@ const getUsers = async (req, res) => {
   } catch (err) {
     console.error('Get users error:', err);
     res.status(500).json({ message: 'Server error' });
-  }
+    }
 };
 
 const updateUserRole = async (req, res) => {
@@ -496,8 +483,6 @@ const getStats = async (req, res) => {
   }
 };
 
-
-
 const contactAdmin = async (req, res) => {
   try {
     const { projectId, requestType, message } = req.body;
@@ -531,13 +516,34 @@ const contactAdmin = async (req, res) => {
 
 const getInvestorRequests = async (req, res) => {
   try {
-    if (!req.user || req.user.role !== 'admin') {
-      return res.status(403).json({ message: 'Only admins can view investor requests' });
+    if (!req.user || req.user.isBlocked) {
+      return res.status(403).json({ message: req.user ? 'Your account is blocked' : 'Authentication required' });
     }
-    const requests = await InvestorRequest.find()
-      .populate('investor', 'name email')
-      .populate('project', 'title creator')
-      .sort({ createdAt: -1 });
+
+    let requests;
+    if (req.user.role === 'admin') {
+      requests = await InvestorRequest.find()
+        .populate('investor', 'name email')
+        .populate('project', 'title creator')
+        .sort({ createdAt: -1 });
+    } else if (req.user.role === 'entrepreneur') {
+      const userProjects = await Project.find({ creator: req.user.id }).select('_id');
+      const projectIds = userProjects.map(p => p._id);
+      requests = await InvestorRequest.find({
+        project: { $in: projectIds },
+        requestType: 'express-interest',
+        status: { $in: ['pending', 'approved'] }
+      })
+        .populate('investor', 'name email')
+        .populate('project', 'title creator')
+        .sort({ createdAt: -1 });
+    } else {
+      requests = await InvestorRequest.find({ investor: req.user.id })
+        .populate('investor', 'name email')
+        .populate('project', 'title creator shortDescription mvpStatus stage industry fundingAsk evaluationScore')
+        .sort({ createdAt: -1 });
+    }
+
     res.status(200).json({ requests });
   } catch (err) {
     console.error('Get investor requests error:', err);
@@ -570,6 +576,7 @@ const updateInvestorRequest = async (req, res) => {
     res.status(500).json({ message: 'Server error' });
   }
 };
+
 module.exports = {
   createProject,
   updateProject,

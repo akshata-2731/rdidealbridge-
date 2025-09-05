@@ -1,12 +1,51 @@
-import React, { useState } from 'react';
+// InvestorDashboard.tsx
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { mockProjects } from '../../data/mockData';
 import { TrendingUp, Eye, Filter, Star, AlertCircle } from 'lucide-react';
+import axios from 'axios';
 
 const InvestorDashboard: React.FC = () => {
-  const { user } = useAuth();
-  const [featuredProjects] = useState(mockProjects.slice(0, 4));
+  const { user, token, isAuthenticated } = useAuth();
+  const [featuredProjects, setFeaturedProjects] = useState<any[]>([]);
+  const [interestedProjects, setInterestedProjects] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const fetchData = async () => {
+      if (!isAuthenticated || !token || user?.role !== 'investor') {
+        setError('You must be logged in as an investor to view this dashboard');
+        setLoading(false);
+        return;
+      }
+
+      try {
+        // Fetch featured projects
+        const projectsResponse = await axios.get('https://rdidealbridge.com/api/projects', {
+          headers: { Authorization: `Bearer ${token}` },
+          withCredentials: true,
+        });
+
+        // Fetch investor's interest requests
+        const interestsResponse = await axios.get('https://rdidealbridge.com/api/investor/requests', {
+          headers: { Authorization: `Bearer ${token}` },
+          withCredentials: true,
+        });
+
+        setFeaturedProjects(projectsResponse.data.projects.slice(0, 4));
+        setInterestedProjects(interestsResponse.data.requests.filter((r: any) => 
+          r.requestType === 'express-interest' && r.investor._id === user?.id
+        ));
+        setLoading(false);
+      } catch (err: any) {
+        setError(err.response?.data?.message || 'Failed to load dashboard data');
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+  }, [isAuthenticated, token, user]);
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -31,33 +70,54 @@ const InvestorDashboard: React.FC = () => {
   const stats = [
     {
       title: 'Available Projects',
-      value: mockProjects.length.toString(),
-      change: '+3 this week',
+      value: featuredProjects.length.toString(),
+      change: featuredProjects.length > 0 ? `+${featuredProjects.length} this week` : 'No projects available',
       icon: TrendingUp,
       color: 'bg-blue-500'
     },
     {
       title: 'High-Potential',
-      value: '12',
+      value: featuredProjects.filter(p => p.evaluationScore >= 80).length.toString(),
       change: 'Score 80+',
       icon: Star,
       color: 'bg-yellow-500'
     },
     {
       title: 'New This Week',
-      value: '3',
+      value: featuredProjects.filter(p => new Date(p.createdAt) > new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)).length.toString(),
       change: 'Fresh opportunities',
       icon: TrendingUp,
       color: 'bg-green-500'
     },
     {
-      title: 'Industries',
-      value: '15+',
-      change: 'Diverse sectors',
+      title: 'Interested Projects',
+      value: interestedProjects.length.toString(),
+      change: interestedProjects.length > 0 ? `+${interestedProjects.length} expressed` : 'No interests yet',
       icon: Filter,
       color: 'bg-purple-500'
     }
   ];
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold text-gray-900 mb-4">{error}</h1>
+          <Link to="/" className="text-blue-600 hover:text-blue-700">
+            Back to Home
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gray-50 py-8">
@@ -73,7 +133,7 @@ const InvestorDashboard: React.FC = () => {
         </div>
 
         {/* Subscription Alert */}
-        {user?.subscriptionStatus === 'pending' && (
+        {user?.subscriptionActive === false && (
           <div className="mb-8 bg-orange-50 border border-orange-200 rounded-lg p-4">
             <div className="flex items-center">
               <AlertCircle className="w-5 h-5 text-orange-600 mr-3" />
@@ -89,6 +149,61 @@ const InvestorDashboard: React.FC = () => {
                   Complete Payment
                 </Link>
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* Interested Projects */}
+        {interestedProjects.length > 0 && (
+          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-8">
+            <h2 className="text-xl font-semibold text-gray-900 mb-4">Your Interested Projects</h2>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {interestedProjects.map((interest) => (
+                <div key={interest._id} className="border border-gray-200 rounded-lg p-6 hover:shadow-md transition-shadow">
+                  <div className="flex justify-between items-start mb-4">
+                    <h3 className="text-lg font-semibold text-gray-900">{interest.project.title}</h3>
+                    <div className="text-sm text-gray-600">
+                      Status: <span className="font-medium">{interest.status}</span>
+                    </div>
+                  </div>
+                  <p className="text-gray-600 text-sm mb-4 line-clamp-3">
+                    {interest.project.shortDescription}
+                  </p>
+                  <div className="flex flex-wrap gap-2 mb-4">
+                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(interest.project.mvpStatus)}`}>
+                      {interest.project.mvpStatus}
+                    </span>
+                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStageColor(interest.project.stage)}`}>
+                      {interest.project.stage}
+                    </span>
+                    <span className="px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
+                      {interest.project.industry}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center mb-4">
+                    <div className="text-sm text-gray-600">
+                      Funding Ask: <span className="font-medium text-gray-900">₹{(interest.project.fundingAsk / 100000).toFixed(1)}L</span>
+                    </div>
+                    {interest.project.evaluationScore && (
+                      <div className="text-sm text-gray-600">
+                        Score: <span className="font-medium text-green-600">{interest.project.evaluationScore}/100</span>
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <div className="text-xs text-gray-500">
+                      Expressed Interest: {new Date(interest.createdAt).toLocaleString()}
+                    </div>
+                    <Link
+                      to={`/project/${interest.project._id}`}
+                      className="inline-flex items-center px-3 py-1 bg-blue-50 text-blue-600 rounded-lg text-sm hover:bg-blue-100 transition-colors"
+                    >
+                      <Eye className="w-3 h-3 mr-1" />
+                      View Details
+                    </Link>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         )}
@@ -148,7 +263,7 @@ const InvestorDashboard: React.FC = () => {
           <div className="p-6">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {featuredProjects.map((project) => (
-                <div key={project.id} className="border border-gray-200 rounded-lg p-6 hover:shadow-md transition-shadow">
+                <div key={project._id} className="border border-gray-200 rounded-lg p-6 hover:shadow-md transition-shadow">
                   <div className="flex justify-between items-start mb-4">
                     <h3 className="text-lg font-semibold text-gray-900">{project.title}</h3>
                     <div className="flex items-center space-x-2">
@@ -188,10 +303,10 @@ const InvestorDashboard: React.FC = () => {
                   
                   <div className="flex justify-between items-center">
                     <div className="text-xs text-gray-500">
-                      By {project.entrepreneurName}
+                      By {project.creator.name}
                     </div>
                     <Link
-                      to={`/project/${project.id}`}
+                      to={`/project/${project._id}`}
                       className="inline-flex items-center px-3 py-1 bg-blue-50 text-blue-600 rounded-lg text-sm hover:bg-blue-100 transition-colors"
                     >
                       <Eye className="w-3 h-3 mr-1" />

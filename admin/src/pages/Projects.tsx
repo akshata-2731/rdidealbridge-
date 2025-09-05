@@ -32,7 +32,7 @@ const Projects: React.FC = () => {
 
     const fetchProjects = async () => {
       try {
-        const res = await axios.get('http://localhost:5000/api/admin/projects', {
+        const res = await axios.get('https://rdidealbridge.com/api/admin/projects', {
           headers: { Authorization: `Bearer ${token}` },
           params: { search: searchTerm, industry: filterIndustry, status: filterStatus },
         });
@@ -56,7 +56,7 @@ const Projects: React.FC = () => {
 
   const handleApprove = async (projectId: string) => {
     try {
-      await axios.put(`http://localhost:5000/api/projects/${projectId}/publish`, {}, {
+      await axios.put(`https://rdidealbridge.com/api/projects/${projectId}/publish`, {}, {
         headers: { Authorization: `Bearer ${token}` },
       });
       setProjects(projects.map(p => p._id === projectId ? { ...p, status: 'approved' } : p));
@@ -67,7 +67,7 @@ const Projects: React.FC = () => {
 
   const handleReject = async (projectId: string) => {
     try {
-      await axios.put(`http://localhost:5000/api/projects/${projectId}/reject`, {}, {
+      await axios.put(`https://rdidealbridge.com/api/projects/${projectId}/reject`, {}, {
         headers: { Authorization: `Bearer ${token}` },
       });
       setProjects(projects.map(p => p._id === projectId ? { ...p, status: 'rejected' } : p));

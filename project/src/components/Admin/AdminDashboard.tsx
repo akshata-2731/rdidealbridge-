@@ -12,6 +12,7 @@ import {
   Unlock,
   Trash2,
   Mail,
+  PlusCircle,
 } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import axios from "axios";
@@ -41,6 +42,7 @@ const AdminDashboard = () => {
   const [actionType, setActionType] = useState("");
   const [actionTarget, setActionTarget] = useState<string | null>(null);
   const [isDraft, setIsDraft] = useState(true);
+  const [roleFilter, setRoleFilter] = useState("all"); // New state for role filter
 
   const CORRECT_PASSWORD = "2552";
 
@@ -54,23 +56,23 @@ const AdminDashboard = () => {
       try {
         setLoading(true);
         const [draftRes, publishedRes, usersRes, statsRes, requestsRes] = await Promise.all([
-          axios.get("http://localhost:5000/api/projects/draft", {
+          axios.get("https://rdidealbridge.com/api/projects/draft", {
             headers: { Authorization: `Bearer ${token}` },
             withCredentials: true,
           }),
-          axios.get("http://localhost:5000/api/projects/published", {
+          axios.get("https://rdidealbridge.com/api/projects/published", {
             headers: { Authorization: `Bearer ${token}` },
             withCredentials: true,
           }),
-          axios.get("http://localhost:5000/api/users", {
+          axios.get("https://rdidealbridge.com/api/users", {
             headers: { Authorization: `Bearer ${token}` },
             withCredentials: true,
           }),
-          axios.get("http://localhost:5000/api/stats", {
+          axios.get("https://rdidealbridge.com/api/stats", {
             headers: { Authorization: `Bearer ${token}` },
             withCredentials: true,
           }),
-          axios.get("http://localhost:5000/api/investor/requests", {
+          axios.get("https://rdidealbridge.com/api/investor/requests", {
             headers: { Authorization: `Bearer ${token}` },
             withCredentials: true,
           }),
@@ -99,7 +101,7 @@ const AdminDashboard = () => {
     setLoading(true);
     try {
       await axios.put(
-        `http://localhost:5000/api/projects/${projectId}/publish`,
+        `https://rdidealbridge.com/api/projects/${projectId}/publish`,
         {},
         {
           headers: { Authorization: `Bearer ${token}` },
@@ -107,12 +109,12 @@ const AdminDashboard = () => {
         }
       );
       setDraftProjects((prev) => prev.filter((p) => p._id !== projectId));
-      const publishedRes = await axios.get("http://localhost:5000/api/projects/published", {
+      const publishedRes = await axios.get("https://rdidealbridge.com/api/projects/published", {
         headers: { Authorization: `Bearer ${token}` },
         withCredentials: true,
       });
       setPublishedProjects(publishedRes.data.projects?.filter((p: any) => p) || []);
-      const statsRes = await axios.get("http://localhost:5000/api/stats", {
+      const statsRes = await axios.get("https://rdidealbridge.com/api/stats", {
         headers: { Authorization: `Bearer ${token}` },
         withCredentials: true,
       });
@@ -136,7 +138,7 @@ const AdminDashboard = () => {
     setLoading(true);
     try {
       await axios.put(
-        `http://localhost:5000/api/users/${userId}/role`,
+        `https://rdidealbridge.com/api/users/${userId}/role`,
         { role: newRole },
         {
           headers: { Authorization: `Bearer ${token}` },
@@ -170,7 +172,7 @@ const AdminDashboard = () => {
   const handleUpdateInvestorRequest = async (requestId: string, status: string) => {
     setActionType("updateInvestorRequest");
     setActionTarget(requestId);
-    setIsDraft(status === 'approved'); // Use isDraft to store the status temporarily
+    setIsDraft(status === 'approved');
     setShowPasswordPrompt(true);
   };
 
@@ -184,7 +186,7 @@ const AdminDashboard = () => {
     setPasswordError("");
     try {
       if (actionType === "deleteProject" && actionTarget) {
-        await axios.delete(`http://localhost:5000/api/projects/${actionTarget}`, {
+        await axios.delete(`https://rdidealbridge.com/api/projects/${actionTarget}`, {
           headers: { Authorization: `Bearer ${token}` },
           withCredentials: true,
         });
@@ -195,7 +197,7 @@ const AdminDashboard = () => {
         }
       } else if (actionType === "toggleBlock" && actionTarget) {
         await axios.put(
-          `http://localhost:5000/api/users/${actionTarget}/block`,
+          `https://rdidealbridge.com/api/users/${actionTarget}/block`,
           {},
           {
             headers: { Authorization: `Bearer ${token}` },
@@ -208,14 +210,14 @@ const AdminDashboard = () => {
           )
         );
       } else if (actionType === "deleteUser" && actionTarget) {
-        await axios.delete(`http://localhost:5000/api/users/${actionTarget}`, {
+        await axios.delete(`https://rdidealbridge.com/api/users/${actionTarget}`, {
           headers: { Authorization: `Bearer ${token}` },
           withCredentials: true,
         });
         setUsers((prev) => prev.filter((u) => u._id !== actionTarget));
       } else if (actionType === "updateInvestorRequest" && actionTarget) {
         await axios.put(
-          `http://localhost:5000/api/investor/requests/${actionTarget}`,
+          `https://rdidealbridge.com/api/investor/requests/${actionTarget}`,
           { status: isDraft ? 'approved' : 'rejected' },
           {
             headers: { Authorization: `Bearer ${token}` },
@@ -228,7 +230,7 @@ const AdminDashboard = () => {
           )
         );
       }
-      const statsRes = await axios.get("http://localhost:5000/api/stats", {
+      const statsRes = await axios.get("https://rdidealbridge.com/api/stats", {
         headers: { Authorization: `Bearer ${token}` },
         withCredentials: true,
       });
@@ -256,8 +258,17 @@ const AdminDashboard = () => {
   );
 
   const filteredUsers = users.filter((u) =>
-    (u.name ? u.name.toLowerCase().includes(searchTerm.toLowerCase()) : false) ||
-    (u.email ? u.email.toLowerCase().includes(searchTerm.toLowerCase()) : false)
+    (roleFilter === "all" || u.role === roleFilter) &&
+    ((u.name ? u.name.toLowerCase().includes(searchTerm.toLowerCase()) : false) ||
+     (u.email ? u.email.toLowerCase().includes(searchTerm.toLowerCase()) : false) ||
+     (u.customId ? u.customId.toLowerCase().includes(searchTerm.toLowerCase()) : false))
+  );
+
+  const filteredEmployees = users.filter((u) =>
+    u.role === "employee" &&
+    ((u.name ? u.name.toLowerCase().includes(searchTerm.toLowerCase()) : false) ||
+     (u.email ? u.email.toLowerCase().includes(searchTerm.toLowerCase()) : false) ||
+     (u.customId ? u.customId.toLowerCase().includes(searchTerm.toLowerCase()) : false))
   );
 
   const filteredInvestorRequests = investorRequests.filter((r) =>
@@ -274,13 +285,22 @@ const AdminDashboard = () => {
           <h2 className="text-4xl font-serif font-bold text-gray-900">
             Admin Dashboard
           </h2>
-          <Link
-            to="/"
-            className="flex items-center text-green-600 hover:text-green-700"
-          >
-            <ArrowLeft className="h-5 w-5 mr-1" />
-            Back to Home
-          </Link>
+          <div className="flex items-center space-x-4">
+            <Link
+              to="/admin-create-user"
+              className="flex items-center text-green-600 hover:text-green-700"
+            >
+              <PlusCircle className="h-5 w-5 mr-1" />
+              Create User
+            </Link>
+            <Link
+              to="/"
+              className="flex items-center text-green-600 hover:text-green-700"
+            >
+              <ArrowLeft className="h-5 w-5 mr-1" />
+              Back to Home
+            </Link>
+          </div>
         </div>
 
         {/* Stats Cards */}
@@ -380,6 +400,16 @@ const AdminDashboard = () => {
             Users
           </button>
           <button
+            onClick={() => setActiveTab("employees")}
+            className={`px-4 py-2 font-medium text-sm rounded-t-lg transition-colors ${
+              activeTab === "employees"
+                ? "bg-green-600 text-white"
+                : "bg-gray-200 text-gray-700 hover:bg-gray-300"
+            }`}
+          >
+            Employees
+          </button>
+          <button
             onClick={() => setActiveTab("requests")}
             className={`px-4 py-2 font-medium text-sm rounded-t-lg transition-colors ${
               activeTab === "requests"
@@ -391,21 +421,37 @@ const AdminDashboard = () => {
           </button>
         </div>
 
-        {/* Search Bar */}
+        {/* Search Bar and Role Filter */}
         <div className="bg-white p-4 rounded-lg shadow-md border border-gray-200">
-          <input
-            type="text"
-            placeholder={
-              activeTab === "users"
-                ? "Search users..."
-                : activeTab === "requests"
-                ? "Search investor requests..."
-                : "Search projects..."
-            }
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-green-500 focus:outline-none"
-          />
+          <div className="flex flex-col sm:flex-row sm:space-x-4">
+            <input
+              type="text"
+              placeholder={
+                activeTab === "users" || activeTab === "employees"
+                  ? "Search users by name, email, or ID..."
+                  : activeTab === "requests"
+                  ? "Search investor requests..."
+                  : "Search projects..."
+              }
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full sm:flex-1 px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-green-500 focus:outline-none"
+            />
+            {activeTab === "users" && (
+              <select
+                value={roleFilter}
+                onChange={(e) => setRoleFilter(e.target.value)}
+                className="mt-2 sm:mt-0 sm:w-48 px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-green-500 focus:outline-none"
+              >
+                <option value="all">All Roles</option>
+                <option value="entrepreneur">Entrepreneur</option>
+                <option value="investor">Investor</option>
+                <option value="employee">Employee</option>
+                <option value="brand_ambassador">Brand Ambassador</option>
+                <option value="admin">Admin</option>
+              </select>
+            )}
+          </div>
         </div>
 
         {/* Error */}
@@ -579,7 +625,7 @@ const AdminDashboard = () => {
           </div>
         ) : null}
 
-        {/* User List */}
+        {/* Users List */}
         {activeTab === "users" && filteredUsers.length === 0 && !loading ? (
           <p className="text-center text-gray-600 text-lg">No users found.</p>
         ) : activeTab === "users" ? (
@@ -601,8 +647,15 @@ const AdminDashboard = () => {
                     Role: <span className="font-medium text-gray-800">{user.role || "Unknown"}</span>
                   </p>
                   <p className="text-sm text-gray-500">
-                    Status:{" "}
-                    <span className="font-medium text-gray-800">
+                    Custom ID: <span className="font-medium text-gray-800">{user.customId || "N/A"}</span>
+                  </p>
+                  <p className="text-sm text-gray-500">
+                    Referred By: <span className="font-medium text-gray-800">
+                      {user.referredBy ? `${user.referredBy.name} (${user.referredBy.customId || user.referredBy.email})` : "None"}
+                    </span>
+                  </p>
+                  <p className="text-sm text-gray-500">
+                    Status: <span className="font-medium text-gray-800">
                       {user.isBlocked ? "Blocked" : "Active"}
                     </span>
                   </p>
@@ -626,6 +679,94 @@ const AdminDashboard = () => {
                     <option value="entrepreneur">Entrepreneur</option>
                     <option value="investor">Investor</option>
                     <option value="admin">Admin</option>
+                    <option value="employee">Employee</option>
+                    <option value="brand_ambassador">Brand Ambassador</option>
+                  </select>
+                  <button
+                    onClick={() => handleToggleBlock(user._id, user.isBlocked)}
+                    disabled={loading}
+                    className={`flex items-center justify-center px-4 py-2 text-sm font-medium text-white rounded-lg transition ${
+                      user.isBlocked
+                        ? "bg-green-600 hover:bg-green-700 disabled:bg-green-400"
+                        : "bg-red-600 hover:bg-red-700 disabled:bg-red-400"
+                    }`}
+                  >
+                    {user.isBlocked ? (
+                      <>
+                        <Unlock className="h-5 w-5 mr-1" />
+                        {loading ? "Unblocking..." : "Unblock"}
+                      </>
+                    ) : (
+                      <>
+                        <Lock className="h-5 w-5 mr-1" />
+                        {loading ? "Blocking..." : "Block"}
+                      </>
+                    )}
+                  </button>
+                  <button
+                    onClick={() => handleDeleteUser(user._id)}
+                    disabled={loading}
+                    className="flex items-center justify-center px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:bg-red-400 transition"
+                  >
+                    <Trash2 className="h-5 w-5 mr-1" />
+                    {loading ? "Deleting..." : "Delete"}
+                  </button>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        ) : null}
+
+        {/* Employees List */}
+        {activeTab === "employees" && filteredEmployees.length === 0 && !loading ? (
+          <p className="text-center text-gray-600 text-lg">No employees found.</p>
+        ) : activeTab === "employees" ? (
+          <div className="grid gap-6">
+            {filteredEmployees.map((user) => (
+              <motion.div
+                key={user._id}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5 }}
+                className="bg-white rounded-lg shadow-md border border-gray-200 p-6 flex justify-between items-center"
+              >
+                <div>
+                  <h3 className="text-xl font-semibold text-gray-900">
+                    {user.name || "No name"}
+                  </h3>
+                  <p className="text-gray-600 mt-1">{user.email || "No email"}</p>
+                  <p className="text-sm text-gray-500 mt-2">
+                    Role: <span className="font-medium text-gray-800">{user.role || "Unknown"}</span>
+                  </p>
+                  <p className="text-sm text-gray-500">
+                    Custom ID: <span className="font-medium text-gray-800">{user.customId || "N/A"}</span>
+                  </p>
+                  <p className="text-sm text-gray-500">
+                    Referred By: <span className="font-medium text-gray-800">
+                      {user.referredBy ? `${user.referredBy.name} (${user.referredBy.customId || user.referredBy.email})` : "None"}
+                    </span>
+                  </p>
+                  <p className="text-sm text-gray-500">
+                    Status: <span className="font-medium text-gray-800">
+                      {user.isBlocked ? "Blocked" : "Active"}
+                    </span>
+                  </p>
+                  <p className="text-sm text-gray-500">
+                    Joined: {user.createdAt ? new Date(user.createdAt).toLocaleDateString() : "Unknown"}
+                  </p>
+                </div>
+                <div className="flex flex-col space-y-3">
+                  <select
+                    value={user.role || "employee"}
+                    onChange={(e) => handleUpdateRole(user._id, e.target.value)}
+                    className="px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-green-500 focus:outline-none"
+                    disabled={loading}
+                  >
+                    <option value="entrepreneur">Entrepreneur</option>
+                    <option value="investor">Investor</option>
+                    <option value="admin">Admin</option>
+                    <option value="employee">Employee</option>
+                    <option value="brand_ambassador">Brand Ambassador</option>
                   </select>
                   <button
                     onClick={() => handleToggleBlock(user._id, user.isBlocked)}

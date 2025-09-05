@@ -1,16 +1,50 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { CreditCard, Shield, CheckCircle, ArrowLeft } from 'lucide-react';
+import axios from 'axios';
+import { CreditCard, Shield, CheckCircle, ArrowLeft, AlertCircle } from 'lucide-react';
+
+declare global {
+  interface Window {
+    Razorpay: any;
+  }
+}
 
 const Payment: React.FC = () => {
-  const { user } = useAuth();
+  const { user, token, isAuthenticated } = useAuth();
   const navigate = useNavigate();
-  const [paymentMethod, setPaymentMethod] = useState('card');
   const [processing, setProcessing] = useState(false);
+  const [error, setError] = useState('');
+  const [razorpayLoaded, setRazorpayLoaded] = useState(false);
+
+  // Load Razorpay script
+  useEffect(() => {
+    // Check if Razorpay is already loaded
+    if (window.Razorpay) {
+      setRazorpayLoaded(true);
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.async = true;
+    script.onload = () => setRazorpayLoaded(true);
+    script.onerror = () => {
+      setError('Failed to load payment service. Please refresh the page.');
+      setRazorpayLoaded(false);
+    };
+    document.body.appendChild(script);
+
+    return () => {
+      // Only remove if we added it
+      if (script.parentNode) {
+        document.body.removeChild(script);
+      }
+    };
+  }, []);
 
   const getPrice = () => {
-    return user?.role === 'entrepreneur' ? 2000 : 5000;
+    return user?.role === 'entrepreneur' ? 2360 : 11800;
   };
 
   const getPlan = () => {
@@ -22,19 +56,104 @@ const Payment: React.FC = () => {
   };
 
   const handlePayment = async () => {
-    setProcessing(true);
-    
-    // Mock payment processing
-    await new Promise(resolve => setTimeout(resolve, 3000));
-    
-    // Update user subscription status (in a real app, this would be done by the backend)
-    if (user) {
-      const updatedUser = { ...user, subscriptionStatus: 'active' as const };
-      localStorage.setItem('user', JSON.stringify(updatedUser));
+    if (!isAuthenticated || !token) {
+      setError('Please log in to make a payment');
+      return;
     }
-    
-    setProcessing(false);
-    navigate(user?.role === 'entrepreneur' ? '/entrepreneur-dashboard' : '/investor-dashboard');
+
+    if (!razorpayLoaded) {
+      setError('Payment service is still loading. Please wait.');
+      return;
+    }
+
+    setProcessing(true);
+    setError('');
+
+    try {
+      // Step 1: Create order on backend
+      const response = await axios.post(
+        'https://rdidealbridge.com/api/create-order',
+        {
+          amount: getPrice() * 100, // Convert to paise
+          currency: 'INR'
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          }
+        }
+      );
+
+      const { orderId, amount, currency, key } = response.data;
+
+      // Step 2: Initialize Razorpay checkout
+      const options = {
+        key: key,
+        amount: amount,
+        currency: currency,
+        name: 'R&D Ideal Bridge',
+        description: `${getPlan()} Subscription`,
+        order_id: orderId,
+        handler: async function (response: any) {
+          try {
+            // Step 3: Verify payment on backend
+            const verifyResponse = await axios.post(
+              'https://rdidealbridge.com/api/verify-payment',
+              {
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+              },
+              {
+                headers: {
+                  Authorization: `Bearer ${token}`,
+                  'Content-Type': 'application/json'
+                }
+              }
+            );
+
+            if (verifyResponse.data.success) {
+              // Redirect to appropriate dashboard
+              navigate(user?.role === 'entrepreneur' ? '/entrepreneur-dashboard' : '/investor-dashboard');
+            } else {
+              setError('Payment verification failed. Please contact support.');
+            }
+          } catch (err: any) {
+            setError('Payment verification failed. Please contact support.');
+            console.error('Payment verification error:', err);
+          }
+        },
+        prefill: {
+          name: user?.name || '',
+          email: user?.email || '',
+          contact: user?.phone || '9999999999',
+        },
+        theme: {
+          color: '#1e40af',
+        },
+        modal: {
+          ondismiss: function() {
+            setProcessing(false);
+          }
+        }
+      };
+
+      const rzp = new window.Razorpay(options);
+      
+      rzp.on('payment.failed', function (response: any) {
+        setError(`Payment failed: ${response.error.description}`);
+        setProcessing(false);
+        console.error('Payment failed:', response.error);
+      });
+
+      rzp.open();
+      
+    } catch (err: any) {
+      setError('Failed to initiate payment. Please try again.');
+      console.error('Payment initiation error:', err);
+      setProcessing(false);
+    }
   };
 
   if (!user) {
@@ -56,139 +175,56 @@ const Payment: React.FC = () => {
       <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="mb-8">
-          <Link
-            to="/register"
-            className="inline-flex items-center text-gray-600 hover:text-gray-900 mb-6"
-          >
+          <Link to="/register" className="inline-flex items-center text-gray-600 hover:text-gray-900 mb-6">
             <ArrowLeft className="w-4 h-4 mr-2" />
             Back
           </Link>
-          
           <h1 className="text-3xl font-bold text-gray-900 mb-2">Complete Your Payment</h1>
-          <p className="text-gray-600">
-            Secure payment powered by industry-standard encryption
-          </p>
+          <p className="text-gray-600">Secure payment powered by Razorpay</p>
         </div>
 
+        {error && (
+          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg flex items-center space-x-2 mb-6">
+            <AlertCircle className="w-5 h-5" />
+            <span>{error}</span>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Payment Form */}
+          {/* Payment Information */}
           <div className="lg:col-span-2">
             <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
               <h2 className="text-xl font-semibold text-gray-900 mb-6">Payment Information</h2>
-              
-              {/* Payment Method */}
-              <div className="mb-6">
-                <label className="block text-sm font-medium text-gray-700 mb-3">Payment Method</label>
-                <div className="space-y-2">
-                  <label className="flex items-center p-3 border border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50">
-                    <input
-                      type="radio"
-                      name="paymentMethod"
-                      value="card"
-                      checked={paymentMethod === 'card'}
-                      onChange={(e) => setPaymentMethod(e.target.value)}
-                      className="text-blue-600 focus:ring-blue-500"
-                    />
-                    <CreditCard className="w-5 h-5 ml-3 mr-3 text-gray-600" />
-                    <span className="text-gray-900">Credit/Debit Card</span>
-                  </label>
-                  <label className="flex items-center p-3 border border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50">
-                    <input
-                      type="radio"
-                      name="paymentMethod"
-                      value="upi"
-                      checked={paymentMethod === 'upi'}
-                      onChange={(e) => setPaymentMethod(e.target.value)}
-                      className="text-blue-600 focus:ring-blue-500"
-                    />
-                    <div className="w-5 h-5 ml-3 mr-3 bg-orange-500 rounded text-white text-xs flex items-center justify-center">
-                      U
-                    </div>
-                    <span className="text-gray-900">UPI Payment</span>
-                  </label>
-                </div>
-              </div>
 
-              {/* Card Form */}
-              {paymentMethod === 'card' && (
-                <div className="space-y-4">
-                  <div>
-                    <label htmlFor="cardNumber" className="block text-sm font-medium text-gray-700 mb-1">
-                      Card Number
-                    </label>
-                    <input
-                      type="text"
-                      id="cardNumber"
-                      placeholder="1234 5678 9012 3456"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-                  
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label htmlFor="expiry" className="block text-sm font-medium text-gray-700 mb-1">
-                        Expiry Date
-                      </label>
-                      <input
-                        type="text"
-                        id="expiry"
-                        placeholder="MM/YY"
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="cvv" className="block text-sm font-medium text-gray-700 mb-1">
-                        CVV
-                      </label>
-                      <input
-                        type="text"
-                        id="cvv"
-                        placeholder="123"
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      />
-                    </div>
-                  </div>
-                  
-                  <div>
-                    <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
-                      Cardholder Name
-                    </label>
-                    <input
-                      type="text"
-                      id="name"
-                      placeholder="John Doe"
-                      defaultValue={user.name}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-                </div>
-              )}
-
-              {/* UPI Form */}
-              {paymentMethod === 'upi' && (
-                <div>
-                  <label htmlFor="upiId" className="block text-sm font-medium text-gray-700 mb-1">
-                    UPI ID
-                  </label>
-                  <input
-                    type="text"
-                    id="upiId"
-                    placeholder="yourname@paytm"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-              )}
-
-              {/* Demo Notice */}
-              <div className="mt-6 p-4 bg-blue-50 rounded-lg">
+              {/* Razorpay Notice */}
+              <div className="p-4 bg-blue-50 rounded-lg mb-6">
                 <div className="flex items-center space-x-2">
                   <Shield className="w-5 h-5 text-blue-600" />
                   <div>
-                    <p className="font-medium text-blue-900">Demo Payment</p>
+                    <p className="font-medium text-blue-900">Secure Payment</p>
                     <p className="text-sm text-blue-700">
-                      This is a demonstration. No real payment will be processed.
+                      Your payment is processed securely via Razorpay. We never store your card details.
                     </p>
                   </div>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <div className="flex items-center p-3 bg-gray-50 rounded-lg">
+                  <CreditCard className="w-5 h-5 text-gray-600 mr-3" />
+                  <span className="text-gray-900">Credit/Debit Card</span>
+                </div>
+                <div className="flex items-center p-3 bg-gray-50 rounded-lg">
+                  <div className="w-5 h-5 bg-orange-500 rounded text-white text-xs flex items-center justify-center mr-3">
+                    U
+                  </div>
+                  <span className="text-gray-900">UPI</span>
+                </div>
+                <div className="flex items-center p-3 bg-gray-50 rounded-lg">
+                  <div className="w-5 h-5 bg-green-500 rounded text-white text-xs flex items-center justify-center mr-3">
+                    N
+                  </div>
+                  <span className="text-gray-900">Net Banking</span>
                 </div>
               </div>
             </div>
@@ -198,7 +234,6 @@ const Payment: React.FC = () => {
           <div className="lg:col-span-1">
             <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 sticky top-8">
               <h2 className="text-xl font-semibold text-gray-900 mb-4">Order Summary</h2>
-              
               <div className="space-y-4">
                 <div className="flex justify-between">
                   <span className="text-gray-600">Plan:</span>
@@ -216,19 +251,16 @@ const Payment: React.FC = () => {
                   <span className="text-gray-600">Billing:</span>
                   <span className="font-medium text-gray-900">{getPeriod()}</span>
                 </div>
-                
                 <hr className="border-gray-200" />
-                
                 <div className="flex justify-between text-lg">
                   <span className="font-semibold text-gray-900">Total:</span>
                   <span className="font-bold text-gray-900">₹{getPrice().toLocaleString()}</span>
                 </div>
               </div>
-              
               <button
                 onClick={handlePayment}
-                disabled={processing}
-                className="w-full bg-green-600 text-white py-3 px-4 rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors mt-6 flex items-center justify-center"
+                disabled={processing || !razorpayLoaded}
+                className="w-full bg-blue-600 text-white py-3 px-4 rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors mt-6 flex items-center justify-center"
               >
                 {processing ? (
                   <>
@@ -238,17 +270,21 @@ const Payment: React.FC = () => {
                 ) : (
                   <>
                     <Shield className="w-5 h-5 mr-2" />
-                    Complete Payment
+                    Pay Now
                   </>
                 )}
               </button>
-              
               <div className="mt-4 text-center">
                 <div className="flex items-center justify-center space-x-2 text-sm text-gray-600">
                   <CheckCircle className="w-4 h-4" />
                   <span>Secure SSL encrypted payment</span>
                 </div>
               </div>
+              {!razorpayLoaded && (
+                <div className="mt-2 text-center text-sm text-yellow-600">
+                  Loading payment service...
+                </div>
+              )}
             </div>
           </div>
         </div>

@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Save, Plus, X } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
@@ -8,63 +8,46 @@ const industries = ['Technology', 'Healthcare', 'Finance', 'Education', 'Energy'
 const stages = ['idea', 'prototype', 'mvp', 'growth'];
 const mvpStatuses = ['concept', 'prototype', 'beta', 'launched'];
 
+interface ProjectFormData {
+  title: string;
+  industry: string;
+  description: string;
+  shortDescription: string;
+  mvpStatus: 'concept' | 'prototype' | 'beta' | 'launched';
+  fundingAsk: string;
+  stage: 'idea' | 'prototype' | 'mvp' | 'growth';
+  teamSize: string;
+  marketAnalysis: string;
+  financialProjections: string;
+  tags: string[];
+}
+
 const CreateProject: React.FC = () => {
   const { user, token, isAuthenticated } = useAuth();
   const navigate = useNavigate();
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<ProjectFormData>({
     title: '',
     industry: 'Technology',
     description: '',
     shortDescription: '',
-    mvpStatus: 'concept' as 'concept' | 'prototype' | 'beta' | 'launched',
+    mvpStatus: 'concept',
     fundingAsk: '',
-    stage: 'idea' as 'idea' | 'prototype' | 'mvp' | 'growth',
+    stage: 'idea',
     teamSize: '',
     marketAnalysis: '',
     financialProjections: '',
-    tags: [] as string[],
-    documents: [] as string[],
+    tags: [],
   });
+  const [files, setFiles] = useState<File[]>([]);
   const [currentTag, setCurrentTag] = useState('');
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
   const [loading, setLoading] = useState(false);
-  const cloudinaryRef = useRef<any>();
-  const widgetRef = useRef<any>();
 
-  // Restrict access to entrepreneur role
   useEffect(() => {
     if (!isAuthenticated || user?.role !== 'entrepreneur') {
       navigate('/login');
     }
   }, [isAuthenticated, user, navigate]);
-
-  // Initialize Cloudinary Upload Widget for documents only
-  useEffect(() => {
-    cloudinaryRef.current = (window as any).cloudinary;
-    widgetRef.current = cloudinaryRef.current.createUploadWidget(
-      {
-        cloudName: 'idea-bridge',
-        uploadPreset: 'upload',
-        folder: 'projects',
-        sources: ['local', 'url'],
-        multiple: true,
-        maxFiles: 3,
-        maxFileSize: 5000000, // 5MB limit
-        resourceType: 'raw', // Restrict to documents
-      },
-      (error: any, result: any) => {
-        if (!error && result && result.event === 'success') {
-          const { secure_url, resource_type } = result.info;
-          if (resource_type === 'raw') {
-            setFormData(prev => ({
-              ...prev,
-              documents: [...prev.documents, secure_url],
-            }));
-          }
-        }
-      }
-    );
-  }, []);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -80,17 +63,64 @@ const CreateProject: React.FC = () => {
     }
   };
 
-  const openWidget = () => {
-    widgetRef.current.open();
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const selectedFiles = Array.from(e.target.files || []);
+    if (selectedFiles.length === 0) return;
+
+    const validFiles = selectedFiles.filter(file => {
+      const validTypes = ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
+      const maxSize = 5 * 1024 * 1024; // 10MB
+
+      if (!validTypes.includes(file.type)) {
+        setErrors(prev => ({
+          ...prev,
+          documents: `Invalid file type. Allowed: PDF, DOCX`,
+        }));
+        return false;
+      }
+      if (file.size > maxSize) {
+        setErrors(prev => ({
+          ...prev,
+          documents: `File size exceeds 5MB`,
+        }));
+        return false;
+      }
+      return true;
+    });
+
+    const maxCount = 3;
+    if (files.length + validFiles.length > maxCount) {
+      setErrors(prev => ({
+        ...prev,
+        documents: `Maximum ${maxCount} documents allowed`,
+      }));
+      return;
+    }
+
+    setFiles(prev => [...prev, ...validFiles]);
+    setErrors(prev => ({
+      ...prev,
+      documents: '',
+    }));
+  };
+
+  const removeFile = (index: number) => {
+    setFiles(prev => prev.filter((_, i) => i !== index));
   };
 
   const addTag = () => {
-    if (currentTag.trim() && !formData.tags.includes(currentTag.trim())) {
+    const trimmedTag = currentTag.trim();
+    if (trimmedTag && trimmedTag.length <= 30 && !formData.tags.includes(trimmedTag) && /^[a-zA-Z0-9\s-]+$/.test(trimmedTag)) {
       setFormData(prev => ({
         ...prev,
-        tags: [...prev.tags, currentTag.trim()],
+        tags: [...prev.tags, trimmedTag],
       }));
       setCurrentTag('');
+      setErrors(prev => ({ ...prev, tags: '' }));
+    } else if (trimmedTag.length > 30) {
+      setErrors(prev => ({ ...prev, tags: 'Tags must be 30 characters or less' }));
+    } else if (!/^[a-zA-Z0-9\s-]+$/.test(trimmedTag)) {
+      setErrors(prev => ({ ...prev, tags: 'Tags can only contain letters, numbers, spaces, or hyphens' }));
     }
   };
 
@@ -101,35 +131,30 @@ const CreateProject: React.FC = () => {
     }));
   };
 
-  const removeFile = (url: string) => {
-    setFormData(prev => ({
-      ...prev,
-      documents: prev.documents.filter(item => item !== url),
-    }));
-  };
-
   const validateForm = () => {
     const newErrors: { [key: string]: string } = {};
-    
+
     if (!formData.title.trim()) newErrors.title = 'Project title is required';
     if (!formData.shortDescription.trim()) newErrors.shortDescription = 'Short description is required';
     if (!formData.description.trim()) newErrors.description = 'Detailed description is required';
     if (!formData.fundingAsk.trim()) newErrors.fundingAsk = 'Funding amount is required';
     if (!formData.teamSize.trim()) newErrors.teamSize = 'Team size is required';
-    
-    if (formData.fundingAsk && isNaN(Number(formData.fundingAsk))) {
-      newErrors.fundingAsk = 'Please enter a valid amount';
+    if (!formData.industry.trim()) newErrors.industry = 'Industry is required';
+    if (!formData.stage.trim()) newErrors.stage = 'Stage is required';
+
+    if (formData.fundingAsk && (isNaN(Number(formData.fundingAsk)) || Number(formData.fundingAsk) <= 0)) {
+      newErrors.fundingAsk = 'Please enter a valid positive amount';
     }
-    
-    if (formData.teamSize && isNaN(Number(formData.teamSize))) {
-      newErrors.teamSize = 'Please enter a valid number';
+
+    if (formData.teamSize && (isNaN(Number(formData.teamSize)) || Number(formData.teamSize) < 1)) {
+      newErrors.teamSize = 'Please enter a valid number (1 or more)';
     }
-    
+
     if (formData.shortDescription.length > 150) {
       newErrors.shortDescription = 'Short description must be under 150 characters';
     }
 
-    if (formData.documents.length > 3) newErrors.documents = 'Maximum 3 documents allowed';
+    if (files.length > 3) newErrors.documents = 'Maximum 3 documents allowed';
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -137,29 +162,52 @@ const CreateProject: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!validateForm()) {
+      console.log('Validation errors:', errors);
       return;
     }
-    
+
     setLoading(true);
-    
+
     try {
+      const formDataToSend = new FormData();
+
+      // Append all form fields
+      Object.entries(formData).forEach(([key, value]) => {
+        if (value !== null && value !== undefined && value !== '') {
+          if (key === 'tags') {
+            formDataToSend.append(key, JSON.stringify(value));
+          } else {
+            formDataToSend.append(key, value.toString());
+          }
+        }
+      });
+
+      // Append files
+      files.forEach(file => {
+        formDataToSend.append('documents', file);
+      });
+
+      const API_URL = 'http://localhost:5000';
       const response = await axios.post(
-        'http://localhost:5000/api/projects',
-        formData,
+        `${API_URL}/api/projects`,
+        formDataToSend,
         {
           headers: {
             Authorization: `Bearer ${token}`,
-            'Content-Type': 'application/json',
+            'Content-Type': 'multipart/form-data',
           },
-          withCredentials: true,
         }
       );
+
       if (response.status === 201) {
         navigate('/entrepreneur-dashboard');
       }
     } catch (err: any) {
+      console.error('Full error object:', err);
+      console.error('Error response data:', err.response?.data);
+      console.error('Error response status:', err.response?.status);
       setErrors({ submit: err.response?.data?.message || 'Failed to create project' });
     } finally {
       setLoading(false);
@@ -203,8 +251,12 @@ const CreateProject: React.FC = () => {
                     errors.title ? 'border-red-300' : 'border-gray-300'
                   }`}
                   placeholder="Enter your project title"
+                  aria-required="true"
+                  aria-describedby={errors.title ? 'title-error' : undefined}
                 />
-                {errors.title && <p className="text-red-600 text-sm mt-1">{errors.title}</p>}
+                {errors.title && (
+                  <p id="title-error" className="text-red-600 text-sm mt-1">{errors.title}</p>
+                )}
               </div>
 
               <div>
@@ -216,12 +268,19 @@ const CreateProject: React.FC = () => {
                   name="industry"
                   value={formData.industry}
                   onChange={handleChange}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                    errors.industry ? 'border-red-300' : 'border-gray-300'
+                  }`}
+                  aria-required="true"
+                  aria-describedby={errors.industry ? 'industry-error' : undefined}
                 >
                   {industries.map(industry => (
                     <option key={industry} value={industry}>{industry}</option>
                   ))}
                 </select>
+                {errors.industry && (
+                  <p id="industry-error" className="text-red-600 text-sm mt-1">{errors.industry}</p>
+                )}
               </div>
 
               <div>
@@ -233,12 +292,19 @@ const CreateProject: React.FC = () => {
                   name="stage"
                   value={formData.stage}
                   onChange={handleChange}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                    errors.stage ? 'border-red-300' : 'border-gray-300'
+                  }`}
+                  aria-required="true"
+                  aria-describedby={errors.stage ? 'stage-error' : undefined}
                 >
                   {stages.map(stage => (
                     <option key={stage} value={stage}>{stage}</option>
                   ))}
                 </select>
+                {errors.stage && (
+                  <p id="stage-error" className="text-red-600 text-sm mt-1">{errors.stage}</p>
+                )}
               </div>
 
               <div>
@@ -251,6 +317,7 @@ const CreateProject: React.FC = () => {
                   value={formData.mvpStatus}
                   onChange={handleChange}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  aria-required="true"
                 >
                   {mvpStatuses.map(status => (
                     <option key={status} value={status}>{status}</option>
@@ -273,8 +340,12 @@ const CreateProject: React.FC = () => {
                   }`}
                   placeholder="Number of team members"
                   min="1"
+                  aria-required="true"
+                  aria-describedby={errors.teamSize ? 'teamSize-error' : undefined}
                 />
-                {errors.teamSize && <p className="text-red-600 text-sm mt-1">{errors.teamSize}</p>}
+                {errors.teamSize && (
+                  <p id="teamSize-error" className="text-red-600 text-sm mt-1">{errors.teamSize}</p>
+                )}
               </div>
 
               <div className="lg:col-span-2">
@@ -292,36 +363,42 @@ const CreateProject: React.FC = () => {
                     errors.shortDescription ? 'border-red-300' : 'border-gray-300'
                   }`}
                   placeholder="Brief summary of your project (max 150 characters)"
+                  aria-required="true"
+                  aria-describedby={errors.shortDescription ? 'shortDescription-error' : undefined}
                 />
-                {errors.shortDescription && <p className="text-red-600 text-sm mt-1">{errors.shortDescription}</p>}
+                {errors.shortDescription && (
+                  <p id="shortDescription-error" className="text-red-600 text-sm mt-1">{errors.shortDescription}</p>
+                )}
               </div>
             </div>
           </div>
 
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-            <h2 className="text-xl font-semibold text-gray-900 mb-6">Document Uploads</h2>
+            <h2 className="text-xl font-semibold text-gray-900 mb-6">File Uploads</h2>
             <div className="grid grid-cols-1 gap-6">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Documents (Max 3, PDF/DOCX, 5MB each)
+                <label htmlFor="documents" className="block text-sm font-medium text-gray-700 mb-1">
+                  Documents (Max 3, PDF/DOCX, 10MB each)
                 </label>
-                <button
-                  type="button"
-                  onClick={openWidget}
-                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
-                >
-                  Upload Documents
-                </button>
-                {formData.documents.length > 0 && (
+                <input
+                  type="file"
+                  id="documents"
+                  name="documents"
+                  accept=".pdf,.docx"
+                  multiple
+                  onChange={handleFileChange}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  aria-describedby={errors.documents ? 'documents-error' : undefined}
+                />
+                {errors.documents && <p id="documents-error" className="text-red-600 text-sm mt-1">{errors.documents}</p>}
+                {files.length > 0 && (
                   <div className="mt-2 flex flex-col gap-1">
-                    {formData.documents.map((url, index) => (
+                    {files.map((file, index) => (
                       <div key={index} className="flex items-center">
-                        <a href={url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
-                          Document {index + 1}
-                        </a>
+                        <span className="text-blue-600">{file.name}</span>
                         <button
                           type="button"
-                          onClick={() => removeFile(url)}
+                          onClick={() => removeFile(index)}
                           className="ml-2 text-red-600"
                         >
                           <X className="w-4 h-4" />
@@ -330,7 +407,6 @@ const CreateProject: React.FC = () => {
                     ))}
                   </div>
                 )}
-                {errors.documents && <p className="text-red-600 text-sm mt-1">{errors.documents}</p>}
               </div>
             </div>
           </div>
@@ -351,8 +427,12 @@ const CreateProject: React.FC = () => {
                   errors.description ? 'border-red-300' : 'border-gray-300'
                 }`}
                 placeholder="Provide a detailed description of your project, including the problem it solves, your solution, and target market"
+                aria-required="true"
+                aria-describedby={errors.description ? 'description-error' : undefined}
               />
-              {errors.description && <p className="text-red-600 text-sm mt-1">{errors.description}</p>}
+              {errors.description && (
+                <p id="description-error" className="text-red-600 text-sm mt-1">{errors.description}</p>
+              )}
             </div>
           </div>
 
@@ -373,8 +453,13 @@ const CreateProject: React.FC = () => {
                     errors.fundingAsk ? 'border-red-300' : 'border-gray-300'
                   }`}
                   placeholder="e.g., 2500000"
+                  min="1"
+                  aria-required="true"
+                  aria-describedby={errors.fundingAsk ? 'fundingAsk-error' : undefined}
                 />
-                {errors.fundingAsk && <p className="text-red-600 text-sm mt-1">{errors.fundingAsk}</p>}
+                {errors.fundingAsk && (
+                  <p id="fundingAsk-error" className="text-red-600 text-sm mt-1">{errors.fundingAsk}</p>
+                )}
               </div>
 
               <div>
@@ -420,6 +505,7 @@ const CreateProject: React.FC = () => {
                   onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addTag())}
                   className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                   placeholder="Add tags (e.g., AI, Healthcare, Mobile App)"
+                  aria-describedby={errors.tags ? 'tags-error' : undefined}
                 />
                 <button
                   type="button"
@@ -429,6 +515,9 @@ const CreateProject: React.FC = () => {
                   <Plus className="w-4 h-4" />
                 </button>
               </div>
+              {errors.tags && (
+                <p id="tags-error" className="text-red-600 text-sm mt-1">{errors.tags}</p>
+              )}
               <div className="flex flex-wrap gap-2">
                 {formData.tags.map((tag, index) => (
                   <span

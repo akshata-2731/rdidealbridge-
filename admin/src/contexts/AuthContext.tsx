@@ -32,7 +32,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setIsAuthenticated(true);
       // Fetch user data
       axios
-        .get('http://localhost:5000/api/getUser', {
+        .get('https://rdidealbridge.com/api/getUser', {
           headers: { Authorization: `Bearer ${storedToken}` },
           withCredentials: true,
         })
@@ -51,7 +51,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const login = async (email: string, password: string) => {
     try {
       const response = await axios.post(
-        'http://localhost:5000/api/login',
+        'https://rdidealbridge.com/api/login',
         { email, password },
         { withCredentials: true }
       );
@@ -69,7 +69,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const register = async (name: string, email: string, password: string, role: 'entrepreneur' | 'investor' | 'admin') => {
     try {
       const response = await axios.post(
-        'http://localhost:5000/api/signup',
+        'https://rdidealbridge.com/api/signup',
         { name, email, password, role },
         { withCredentials: true }
       );
@@ -87,7 +87,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logout = async () => {
     try {
       await axios.post(
-        'http://localhost:5000/api/logout',
+        'https://rdidealbridge.com/api/logout',
         {},
         {
           headers: { Authorization: `Bearer ${token}` },
