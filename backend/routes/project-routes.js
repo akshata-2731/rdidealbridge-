@@ -38,7 +38,7 @@ const upload = multer({
 });
 
 // Apply subscription check to routes that require payment
-router.post('/projects', verifyToken, upload.array('documents', 3), createProject);
+router.post('/projects', verifyToken, upload.array('documents', 3), checkSubscription,createProject);
 router.put('/projects/:id', verifyToken, upload.array('documents', 3), updateProject);
 router.get('/projects', verifyToken, checkSubscription, getProjects); // For investors viewing projects
 router.get('/projects/draft', verifyToken, getDraftProjects);

@@ -20,7 +20,7 @@ const ProjectList: React.FC = () => {
           return;
         }
 
-        const response = await axios.get('https://rdidealbridge.com/api/projects', {
+        const response = await axios.get('http://localhost:5000/api/projects', {
           headers: { Authorization: `Bearer ${token}` },
           withCredentials: true,
         });

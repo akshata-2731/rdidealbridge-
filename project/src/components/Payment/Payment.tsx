@@ -72,7 +72,7 @@ const Payment: React.FC = () => {
     try {
       // Step 1: Create order on backend
       const response = await axios.post(
-        'https://rdidealbridge.com/api/create-order',
+        'http://localhost:5000/api/create-order',
         {
           amount: getPrice() * 100, // Convert to paise
           currency: 'INR'
@@ -99,11 +99,12 @@ const Payment: React.FC = () => {
           try {
             // Step 3: Verify payment on backend
             const verifyResponse = await axios.post(
-              'https://rdidealbridge.com/api/verify-payment',
+              'http://localhost:5000/api/verify-payment',
               {
                 razorpay_order_id: response.razorpay_order_id,
                 razorpay_payment_id: response.razorpay_payment_id,
                 razorpay_signature: response.razorpay_signature,
+                userId: user?._id, // Add user ID
               },
               {
                 headers: {
@@ -257,6 +258,13 @@ const Payment: React.FC = () => {
                   <span className="font-bold text-gray-900">₹{getPrice().toLocaleString()}</span>
                 </div>
               </div>
+              
+              {!razorpayLoaded && (
+                <div className="mt-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
+                  <p className="text-yellow-800 text-sm">Payment service is loading. Please wait...</p>
+                </div>
+              )}
+              
               <button
                 onClick={handlePayment}
                 disabled={processing || !razorpayLoaded}
@@ -267,6 +275,8 @@ const Payment: React.FC = () => {
                     <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2"></div>
                     Processing...
                   </>
+                ) : !razorpayLoaded ? (
+                  'Loading Payment...'
                 ) : (
                   <>
                     <Shield className="w-5 h-5 mr-2" />
@@ -274,17 +284,13 @@ const Payment: React.FC = () => {
                   </>
                 )}
               </button>
+              
               <div className="mt-4 text-center">
                 <div className="flex items-center justify-center space-x-2 text-sm text-gray-600">
                   <CheckCircle className="w-4 h-4" />
                   <span>Secure SSL encrypted payment</span>
                 </div>
               </div>
-              {!razorpayLoaded && (
-                <div className="mt-2 text-center text-sm text-yellow-600">
-                  Loading payment service...
-                </div>
-              )}
             </div>
           </div>
         </div>

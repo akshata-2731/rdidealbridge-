@@ -13,13 +13,19 @@ const userSchema = new mongoose.Schema({
   profilePic: { type: String },
   collegeName: { type: String },
   subscriptionActive: { type: Boolean, default: false },
-  subscriptionEnd: { type: Date },
-  subscriptionId: { type: String }, // Razorpay subscription ID
-  paymentId: { type: String }, // Razorpay payment ID
+  subscriptionStart: { type: Date },
+  subscriptionEnd: { type: Date }, // used only for entrepreneurs
+  subscriptionType: { type: String, enum: ['entrepreneur', 'investor'], default: null },
+  subscriptionId: { type: String },
+  paymentId: { type: String },
+  investmentMade: { type: Boolean, default: false },
   investmentMade: { type: Boolean, default: false },
   isBlocked: { type: Boolean, default: false },
   customId: { type: String, unique: true, sparse: true },
-  referredBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  referredBy: { 
+    type: mongoose.Schema.Types.ObjectId, 
+    ref: 'User' 
+  },
   createdAt: { type: Date, default: Date.now },
 });
 

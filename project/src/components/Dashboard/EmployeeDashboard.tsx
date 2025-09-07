@@ -10,6 +10,7 @@ const EmployeeDashboard: React.FC = () => {
   const [referredUsers, setReferredUsers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [filter, setFilter] = useState<'all' | 'employee' | 'brand_ambassador'>('all');
 
   useEffect(() => {
     const fetchData = async () => {
@@ -20,7 +21,7 @@ const EmployeeDashboard: React.FC = () => {
       }
 
       try {
-        const referralsResponse = await axios.get('https://rdidealbridge.com/api/my-referrals', {
+        const referralsResponse = await axios.get('http://localhost:5000/api/my-referrals', {
           headers: { Authorization: `Bearer ${token}` },
           withCredentials: true,
         });
@@ -39,6 +40,11 @@ const EmployeeDashboard: React.FC = () => {
     navigator.clipboard.writeText(user.customId);
     alert('Referral ID copied to clipboard!');
   };
+
+  const filteredUsers = referredUsers.filter((refUser) => {
+    if (filter === 'all') return true;
+    return refUser.role === filter;
+  });
 
   if (loading) {
     return (
@@ -79,29 +85,76 @@ const EmployeeDashboard: React.FC = () => {
           <h2 className="text-xl font-semibold text-gray-900 mb-4">Your Referral ID</h2>
           <div className="flex items-center justify-between bg-blue-50 p-4 rounded-lg">
             <p className="text-lg font-medium text-blue-600">{user.customId}</p>
-            <button onClick={copyReferralId} className="flex items-center text-gray-600 hover:text-gray-800">
+            <button
+              onClick={copyReferralId}
+              className="flex items-center text-gray-600 hover:text-gray-800"
+            >
               <Copy className="w-4 h-4 mr-2" />
               Copy
             </button>
           </div>
-          <p className="text-sm text-gray-600 mt-2">Share this ID with entrepreneurs or investors during signup to get credit for referrals.</p>
+          <p className="text-sm text-gray-600 mt-2">
+            Share this ID with entrepreneurs, employees, or brand ambassadors during signup to get credit for referrals.
+          </p>
         </div>
 
         {/* Referred Users */}
         <div className="bg-white rounded-lg shadow-sm border border-gray-200">
-          <div className="px-6 py-4 border-b border-gray-200">
+          <div className="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
             <h2 className="text-xl font-semibold text-gray-900">Referred Users</h2>
+
+            {/* Filter Controls */}
+            <div className="flex space-x-2">
+              <button
+                onClick={() => setFilter('all')}
+                className={`px-3 py-1 rounded-md border text-sm ${
+                  filter === 'all'
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-white text-gray-700 hover:bg-gray-100'
+                }`}
+              >
+                All
+              </button>
+              <button
+                onClick={() => setFilter('employee')}
+                className={`px-3 py-1 rounded-md border text-sm ${
+                  filter === 'employee'
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-white text-gray-700 hover:bg-gray-100'
+                }`}
+              >
+                Employees
+              </button>
+              <button
+                onClick={() => setFilter('brand_ambassador')}
+                className={`px-3 py-1 rounded-md border text-sm ${
+                  filter === 'brand_ambassador'
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-white text-gray-700 hover:bg-gray-100'
+                }`}
+              >
+                Brand Ambassadors
+              </button>
+            </div>
           </div>
+
           <div className="p-6">
-            {referredUsers.length > 0 ? (
+            {filteredUsers.length > 0 ? (
               <div className="space-y-4">
-                {referredUsers.map((referredUser, index) => (
-                  <div key={index} className="flex items-center bg-gray-50 p-4 rounded-lg">
+                {filteredUsers.map((referredUser, index) => (
+                  <div
+                    key={index}
+                    className="flex items-center bg-gray-50 p-4 rounded-lg"
+                  >
                     <Users className="w-5 h-5 text-blue-600 mr-3" />
                     <div>
-                      <p className="text-gray-900 font-medium">{referredUser.name} ({referredUser.role})</p>
+                      <p className="text-gray-900 font-medium">
+                        {referredUser.name} ({referredUser.role})
+                      </p>
                       <p className="text-sm text-gray-600">Email: {referredUser.email}</p>
-                      <p className="text-sm text-gray-600">Joined: {new Date(referredUser.createdAt).toLocaleDateString()}</p>
+                      <p className="text-sm text-gray-600">
+                        Joined: {new Date(referredUser.createdAt).toLocaleDateString()}
+                      </p>
                     </div>
                   </div>
                 ))}
@@ -112,7 +165,9 @@ const EmployeeDashboard: React.FC = () => {
                   <Mail className="w-12 h-12 text-gray-400" />
                 </div>
                 <h3 className="text-lg font-medium text-gray-900 mb-2">No referrals yet</h3>
-                <p className="text-gray-600 mb-6">Share your referral ID to start tracking referrals</p>
+                <p className="text-gray-600 mb-6">
+                  Share your referral ID to start tracking referrals
+                </p>
               </div>
             )}
           </div>

@@ -2,6 +2,7 @@ import React from 'react';
 import Hero from './Hero';
 import Features from './Features';
 import Pricing from './Pricing';
+import Certificates from './Certificates';
 import Footer from './Footer';
 const Home: React.FC = () => {
   return (
@@ -9,6 +10,7 @@ const Home: React.FC = () => {
       <Hero />
       <Features />
       <Pricing />
+      <Certificates />
       <Footer />
     </div>
   );

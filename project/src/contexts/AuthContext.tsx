@@ -45,7 +45,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const storedToken = localStorage.getItem('token');
       if (storedToken) {
         try {
-          const response = await axios.get('https://rdidealbridge.com/api/user', {
+          const response = await axios.get('http://localhost:5000/api/user', {
             headers: { Authorization: `Bearer ${storedToken}` },
             withCredentials: true,
           });
@@ -70,7 +70,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 const login = async (email: string, password: string) => {
   try {
     const response = await axios.post(
-      'https://rdidealbridge.com/api/login',
+      'http://localhost:5000/api/login',
       { email, password },
       { withCredentials: true }
     );
@@ -105,7 +105,7 @@ const login = async (email: string, password: string) => {
   const staffLogin = async (email: string, password: string, role: 'employee' | 'brand_ambassador') => {
     try {
       const response = await axios.post(
-        'https://rdidealbridge.com/api/staff-login',
+        'http://localhost:5000/api/staff-login',
         { email, password, role },
         { withCredentials: true }
       );
@@ -148,7 +148,7 @@ const register = async (
     }
 
     const response = await axios.post(
-      'https://rdidealbridge.com/api/signup',
+      'http://localhost:5000/api/signup',
       formData,
       {
         headers: {
@@ -194,7 +194,7 @@ const register = async (
       }
 
       const response = await axios.put(
-        'https://rdidealbridge.com/api/user',
+        'http://localhost:5000/api/user',
         formData,
         {
           headers: {
@@ -216,7 +216,7 @@ const register = async (
   const logout = async () => {
     try {
       await axios.post(
-        'https://rdidealbridge.com/api/logout',
+        'http://localhost:5000/api/logout',
         {},
         {
           headers: { Authorization: `Bearer ${token}` },

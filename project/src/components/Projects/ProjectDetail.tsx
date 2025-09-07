@@ -16,7 +16,7 @@ const ProjectDetail: React.FC = () => {
   useEffect(() => {
     const fetchProject = async () => {
       try {
-        const response = await axios.get(`https://rdidealbridge.com/api/projects/${id}`, {
+        const response = await axios.get(`http://localhost:5000/api/projects/${id}`, {
           headers: { Authorization: `Bearer ${token}` },
           withCredentials: true,
         });
@@ -42,7 +42,7 @@ const ProjectDetail: React.FC = () => {
     }
     try {
       await axios.post(
-        'https://rdidealbridge.com/api/investor/contact-admin', // Corrected URL
+        'http://localhost:5000/api/investor/contact-admin', // Corrected URL
         { projectId: id, requestType: 'express-interest', message: `An investor is interested in project ${project.title}` },
         { headers: { Authorization: `Bearer ${token}` }, withCredentials: true }
       );

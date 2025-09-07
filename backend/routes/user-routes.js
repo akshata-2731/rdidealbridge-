@@ -40,5 +40,59 @@ router.get('/user', verifyToken, getUser);
 router.post('/refresh-token', refreshToken);
 router.post('/logout', logout);
 router.get('/my-referrals', verifyToken, getMyReferrals);
+router.put('/users/:id/referral', verifyToken, async (req, res) => {
+  try {
+    if (!req.user || req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'Only admins can update referrals' });
+    }
 
+    const { referredBy } = req.body;
+    const userId = req.params.id;
+
+    // Validate that the referredBy user exists and is an employee or brand ambassador
+    if (referredBy) {
+      const referrer = await User.findById(referredBy);
+      if (!referrer || !['employee', 'brand_ambassador'].includes(referrer.role)) {
+        return res.status(400).json({ message: 'Invalid referrer. Must be an employee or brand ambassador' });
+      }
+    }
+
+    const updatedUser = await User.findByIdAndUpdate(
+      userId,
+      { referredBy: referredBy || null },
+      { new: true }
+    ).populate('referredBy', 'name email customId');
+
+    res.status(200).json({ 
+      message: 'Referral updated successfully',
+      user: updatedUser 
+    });
+  } catch (err) {
+    console.error('Update referral error:', err);
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
+
+
+
+router.get('/users/find-by-custom-id/:customId', verifyToken, async (req, res) => {
+  try {
+    if (!req.user || req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'Only admins can search users' });
+    }
+
+    const { customId } = req.params;
+    const user = await User.findOne({ customId });
+
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    res.status(200).json({ user });
+  } catch (err) {
+    console.error('Find user by customId error:', err);
+    res.status(500).json({ message: 'Server error' });
+  }
+});
 module.exports = router;

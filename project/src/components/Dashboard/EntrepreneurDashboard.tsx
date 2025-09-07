@@ -22,7 +22,7 @@ const EntrepreneurDashboard: React.FC = () => {
       try {
         console.log('Fetching projects for user:', user?.id, 'role:', user?.role);
         // Fetch user's projects
-        const projectsResponse = await axios.get('https://rdidealbridge.com/api/projects', {
+        const projectsResponse = await axios.get('http://localhost:5000/api/projects', {
           headers: { Authorization: `Bearer ${token}` },
           withCredentials: true,
         });
@@ -35,7 +35,7 @@ const EntrepreneurDashboard: React.FC = () => {
         console.log('Filtered Projects:', filteredProjects);
 
         // Fetch investor interests
-        const interestsResponse = await axios.get('https://rdidealbridge.com/api/investor/requests', {
+        const interestsResponse = await axios.get('http://localhost:5000/api/investor/requests', {
           headers: { Authorization: `Bearer ${token}` },
           withCredentials: true,
         });

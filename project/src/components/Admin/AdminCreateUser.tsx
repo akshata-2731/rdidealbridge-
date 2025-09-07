@@ -39,7 +39,7 @@ const AdminCreateUser: React.FC = () => {
 
     try {
       const response = await axios.post(
-        "https://rdidealbridge.com/api/create-user",
+        "http://localhost:5000/api/create-user",
         formData,
         {
           headers: { 
@@ -176,7 +176,7 @@ const AdminCreateUser: React.FC = () => {
             )}
             <div>
               <label htmlFor="referredBy" className="block text-sm font-medium text-gray-700">
-                Referred By (Custom ID or Email, optional)
+                EMP ID
               </label>
               <input
                 type="text"

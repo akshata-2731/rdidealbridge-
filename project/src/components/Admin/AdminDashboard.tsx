@@ -13,6 +13,8 @@ import {
   Trash2,
   Mail,
   PlusCircle,
+  UserPlus,
+  UserMinus,
 } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import axios from "axios";
@@ -42,7 +44,13 @@ const AdminDashboard = () => {
   const [actionType, setActionType] = useState("");
   const [actionTarget, setActionTarget] = useState<string | null>(null);
   const [isDraft, setIsDraft] = useState(true);
-  const [roleFilter, setRoleFilter] = useState("all"); // New state for role filter
+  const [roleFilter, setRoleFilter] = useState("all");
+  
+  // New state variables for referral management
+  const [showReferralModal, setShowReferralModal] = useState(false);
+  const [selectedUser, setSelectedUser] = useState(null);
+  const [referralId, setReferralId] = useState("");
+  const [referralError, setReferralError] = useState("");
 
   const CORRECT_PASSWORD = "2552";
 
@@ -56,23 +64,23 @@ const AdminDashboard = () => {
       try {
         setLoading(true);
         const [draftRes, publishedRes, usersRes, statsRes, requestsRes] = await Promise.all([
-          axios.get("https://rdidealbridge.com/api/projects/draft", {
+          axios.get("http://localhost:5000/api/projects/draft", {
             headers: { Authorization: `Bearer ${token}` },
             withCredentials: true,
           }),
-          axios.get("https://rdidealbridge.com/api/projects/published", {
+          axios.get("http://localhost:5000/api/projects/published", {
             headers: { Authorization: `Bearer ${token}` },
             withCredentials: true,
           }),
-          axios.get("https://rdidealbridge.com/api/users", {
+          axios.get("http://localhost:5000/api/users", {
             headers: { Authorization: `Bearer ${token}` },
             withCredentials: true,
           }),
-          axios.get("https://rdidealbridge.com/api/stats", {
+          axios.get("http://localhost:5000/api/stats", {
             headers: { Authorization: `Bearer ${token}` },
             withCredentials: true,
           }),
-          axios.get("https://rdidealbridge.com/api/investor/requests", {
+          axios.get("http://localhost:5000/api/investor/requests", {
             headers: { Authorization: `Bearer ${token}` },
             withCredentials: true,
           }),
@@ -101,7 +109,7 @@ const AdminDashboard = () => {
     setLoading(true);
     try {
       await axios.put(
-        `https://rdidealbridge.com/api/projects/${projectId}/publish`,
+        `http://localhost:5000/api/projects/${projectId}/publish`,
         {},
         {
           headers: { Authorization: `Bearer ${token}` },
@@ -109,12 +117,12 @@ const AdminDashboard = () => {
         }
       );
       setDraftProjects((prev) => prev.filter((p) => p._id !== projectId));
-      const publishedRes = await axios.get("https://rdidealbridge.com/api/projects/published", {
+      const publishedRes = await axios.get("http://localhost:5000/api/projects/published", {
         headers: { Authorization: `Bearer ${token}` },
         withCredentials: true,
       });
       setPublishedProjects(publishedRes.data.projects?.filter((p: any) => p) || []);
-      const statsRes = await axios.get("https://rdidealbridge.com/api/stats", {
+      const statsRes = await axios.get("http://localhost:5000/api/stats", {
         headers: { Authorization: `Bearer ${token}` },
         withCredentials: true,
       });
@@ -138,7 +146,7 @@ const AdminDashboard = () => {
     setLoading(true);
     try {
       await axios.put(
-        `https://rdidealbridge.com/api/users/${userId}/role`,
+        `http://localhost:5000/api/users/${userId}/role`,
         { role: newRole },
         {
           headers: { Authorization: `Bearer ${token}` },
@@ -176,6 +184,101 @@ const AdminDashboard = () => {
     setShowPasswordPrompt(true);
   };
 
+  // Function to open referral modal
+  const handleAddReferral = (user) => {
+    setSelectedUser(user);
+    setReferralId(user.referredBy?.customId || "");
+    setShowReferralModal(true);
+    setReferralError("");
+  };
+
+// Function to update referral (using dedicated endpoint)
+const handleUpdateReferral = async () => {
+  if (!referralId.trim()) {
+    setReferralError("Please enter a referral ID");
+    return;
+  }
+
+  setLoading(true);
+  try {
+    // Use the dedicated endpoint to find user by customId
+    const referrerResponse = await axios.get(
+      `http://localhost:5000/api/users/find-by-custom-id/${referralId}`,
+      {
+        headers: { Authorization: `Bearer ${token}` },
+        withCredentials: true,
+      }
+    );
+
+    const referrer = referrerResponse.data.user;
+
+    // Validate that the found user is an employee or brand ambassador
+    if (!["employee", "brand_ambassador"].includes(referrer.role)) {
+      setReferralError("This user is not an employee or brand ambassador");
+      setLoading(false);
+      return;
+    }
+
+    // Update the user with the referrer's _id
+    await axios.put(
+      `http://localhost:5000/api/users/${selectedUser._id}/referral`,
+      { referredBy: referrer._id },
+      {
+        headers: { Authorization: `Bearer ${token}` },
+        withCredentials: true,
+      }
+    );
+
+    // Update the local state
+    setUsers(prev =>
+      prev.map(u =>
+        u._id === selectedUser._id
+          ? { ...u, referredBy: { _id: referrer._id, name: referrer.name, customId: referrer.customId } }
+          : u
+      )
+    );
+
+    setShowReferralModal(false);
+    setReferralId("");
+    setReferralError("");
+  } catch (err) {
+    console.error("Update referral error:", err);
+    if (err.response?.status === 404) {
+      setReferralError("No user found with this ID");
+    } else {
+      setReferralError(err.response?.data?.message || "Failed to update referral");
+    }
+  } finally {
+    setLoading(false);
+  }
+};
+  // Function to remove referral
+  const handleRemoveReferral = async (userId) => {
+    setLoading(true);
+    try {
+      await axios.put(
+        `http://localhost:5000/api/users/${userId}/referral`,
+        { referredBy: null },
+        {
+          headers: { Authorization: `Bearer ${token}` },
+          withCredentials: true,
+        }
+      );
+
+      // Update the local state
+      setUsers(prev =>
+        prev.map(u =>
+          u._id === userId ? { ...u, referredBy: null } : u
+        )
+      );
+    } catch (err) {
+      console.error("Remove referral error:", err);
+      setError(err.response?.data?.message || "Failed to remove referral");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handlePasswordSubmit = async () => {
     if (passwordInput !== CORRECT_PASSWORD) {
       setPasswordError("Incorrect password. Please try again.");
@@ -186,7 +289,7 @@ const AdminDashboard = () => {
     setPasswordError("");
     try {
       if (actionType === "deleteProject" && actionTarget) {
-        await axios.delete(`https://rdidealbridge.com/api/projects/${actionTarget}`, {
+        await axios.delete(`http://localhost:5000/api/projects/${actionTarget}`, {
           headers: { Authorization: `Bearer ${token}` },
           withCredentials: true,
         });
@@ -197,7 +300,7 @@ const AdminDashboard = () => {
         }
       } else if (actionType === "toggleBlock" && actionTarget) {
         await axios.put(
-          `https://rdidealbridge.com/api/users/${actionTarget}/block`,
+          `http://localhost:5000/api/users/${actionTarget}/block`,
           {},
           {
             headers: { Authorization: `Bearer ${token}` },
@@ -210,14 +313,14 @@ const AdminDashboard = () => {
           )
         );
       } else if (actionType === "deleteUser" && actionTarget) {
-        await axios.delete(`https://rdidealbridge.com/api/users/${actionTarget}`, {
+        await axios.delete(`http://localhost:5000/api/users/${actionTarget}`, {
           headers: { Authorization: `Bearer ${token}` },
           withCredentials: true,
         });
         setUsers((prev) => prev.filter((u) => u._id !== actionTarget));
       } else if (actionType === "updateInvestorRequest" && actionTarget) {
         await axios.put(
-          `https://rdidealbridge.com/api/investor/requests/${actionTarget}`,
+          `http://localhost:5000/api/investor/requests/${actionTarget}`,
           { status: isDraft ? 'approved' : 'rejected' },
           {
             headers: { Authorization: `Bearer ${token}` },
@@ -230,7 +333,7 @@ const AdminDashboard = () => {
           )
         );
       }
-      const statsRes = await axios.get("https://rdidealbridge.com/api/stats", {
+      const statsRes = await axios.get("http://localhost:5000/api/stats", {
         headers: { Authorization: `Bearer ${token}` },
         withCredentials: true,
       });
@@ -523,6 +626,63 @@ const AdminDashboard = () => {
           )}
         </AnimatePresence>
 
+        {/* Referral Modal */}
+        <AnimatePresence>
+          {showReferralModal && selectedUser && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+            >
+              <motion.div
+                initial={{ scale: 0.8, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.8, opacity: 0 }}
+                className="bg-white rounded-lg p-6 max-w-md w-full shadow-lg border border-gray-200"
+              >
+                <h3 className="text-lg font-semibold text-gray-900 mb-4">
+                  Add/Edit Referral for {selectedUser.name}
+                </h3>
+                <div className="mb-4">
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Referral ID (Employee or Brand Ambassador ID)
+                  </label>
+                  <input
+                    type="text"
+                    value={referralId}
+                    onChange={(e) => setReferralId(e.target.value)}
+                    placeholder="Enter EMP or BA ID"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:outline-none"
+                  />
+                  {referralError && (
+                    <p className="text-red-600 text-sm mt-1">{referralError}</p>
+                  )}
+                </div>
+                <div className="flex justify-end space-x-4">
+                  <button
+                    onClick={() => {
+                      setShowReferralModal(false);
+                      setReferralId("");
+                      setReferralError("");
+                    }}
+                    className="px-4 py-2 text-sm font-medium text-gray-600 rounded-lg hover:bg-gray-100"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleUpdateReferral}
+                    disabled={loading}
+                    className="px-4 py-2 text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-700 disabled:bg-green-400"
+                  >
+                    {loading ? "Updating..." : "Update Referral"}
+                  </button>
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         {/* Draft Projects List */}
         {activeTab === "drafts" && filteredDraftProjects.length === 0 && !loading ? (
           <p className="text-center text-gray-600 text-lg">No draft projects available.</p>
@@ -636,81 +796,106 @@ const AdminDashboard = () => {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5 }}
-                className="bg-white rounded-lg shadow-md border border-gray-200 p-6 flex justify-between items-center"
+                className="bg-white rounded-lg shadow-md border border-gray-200 p-6"
               >
-                <div>
-                  <h3 className="text-xl font-semibold text-gray-900">
-                    {user.name || "No name"}
-                  </h3>
-                  <p className="text-gray-600 mt-1">{user.email || "No email"}</p>
-                  <p className="text-sm text-gray-500 mt-2">
-                    Role: <span className="font-medium text-gray-800">{user.role || "Unknown"}</span>
-                  </p>
-                  <p className="text-sm text-gray-500">
-                    Custom ID: <span className="font-medium text-gray-800">{user.customId || "N/A"}</span>
-                  </p>
-                  <p className="text-sm text-gray-500">
-                    Referred By: <span className="font-medium text-gray-800">
-                      {user.referredBy ? `${user.referredBy.name} (${user.referredBy.customId || user.referredBy.email})` : "None"}
-                    </span>
-                  </p>
-                  <p className="text-sm text-gray-500">
-                    Status: <span className="font-medium text-gray-800">
-                      {user.isBlocked ? "Blocked" : "Active"}
-                    </span>
-                  </p>
-                  <p className="text-sm text-gray-500">
-                    Subscription Active: {user.subscriptionActive ? "Yes" : "No"}
-                  </p>
-                  <p className="text-sm text-gray-500">
-                    Investment Made: {user.investmentMade ? "Yes" : "No"}
-                  </p>
-                  <p className="text-sm text-gray-500">
-                    Joined: {user.createdAt ? new Date(user.createdAt).toLocaleDateString() : "Unknown"}
-                  </p>
-                </div>
-                <div className="flex flex-col space-y-3">
-                  <select
-                    value={user.role || "entrepreneur"}
-                    onChange={(e) => handleUpdateRole(user._id, e.target.value)}
-                    className="px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-green-500 focus:outline-none"
-                    disabled={loading}
-                  >
-                    <option value="entrepreneur">Entrepreneur</option>
-                    <option value="investor">Investor</option>
-                    <option value="admin">Admin</option>
-                    <option value="employee">Employee</option>
-                    <option value="brand_ambassador">Brand Ambassador</option>
-                  </select>
-                  <button
-                    onClick={() => handleToggleBlock(user._id, user.isBlocked)}
-                    disabled={loading}
-                    className={`flex items-center justify-center px-4 py-2 text-sm font-medium text-white rounded-lg transition ${
-                      user.isBlocked
-                        ? "bg-green-600 hover:bg-green-700 disabled:bg-green-400"
-                        : "bg-red-600 hover:bg-red-700 disabled:bg-red-400"
-                    }`}
-                  >
-                    {user.isBlocked ? (
-                      <>
-                        <Unlock className="h-5 w-5 mr-1" />
-                        {loading ? "Unblocking..." : "Unblock"}
-                      </>
-                    ) : (
-                      <>
-                        <Lock className="h-5 w-5 mr-1" />
-                        {loading ? "Blocking..." : "Block"}
-                      </>
+                <div className="flex justify-between items-start">
+                  <div className="flex-1">
+                    <h3 className="text-xl font-semibold text-gray-900">
+                      {user.name || "No name"}
+                    </h3>
+                    <p className="text-gray-600 mt-1">{user.email || "No email"}</p>
+                    <p className="text-sm text-gray-500 mt-2">
+                      Role: <span className="font-medium text-gray-800">{user.role || "Unknown"}</span>
+                    </p>
+                    <p className="text-sm text-gray-500">
+                      Custom ID: <span className="font-medium text-gray-800">{user.customId || "N/A"}</span>
+                    </p>
+                    <p className="text-sm text-gray-500">
+                      Referred By: <span className="font-medium text-gray-800">
+                        {user.referredBy 
+                          ? `${user.referredBy.name} (${user.referredBy.customId || user.referredBy.email})` 
+                          : "None"}
+                      </span>
+                    </p>
+                    <p className="text-sm text-gray-500">
+                      Status: <span className="font-medium text-gray-800">
+                        {user.isBlocked ? "Blocked" : "Active"}
+                      </span>
+                    </p>
+                    <p className="text-sm text-gray-500">
+                      Subscription Active: {user.subscriptionActive ? "Yes" : "No"}
+                    </p>
+                    <p className="text-sm text-gray-500">
+                      Investment Made: {user.investmentMade ? "Yes" : "No"}
+                    </p>
+                    <p className="text-sm text-gray-500">
+                      Joined: {user.createdAt ? new Date(user.createdAt).toLocaleDateString() : "Unknown"}
+                    </p>
+                  </div>
+                  <div className="flex flex-col space-y-3 ml-4">
+                    <select
+                      value={user.role || "entrepreneur"}
+                      onChange={(e) => handleUpdateRole(user._id, e.target.value)}
+                      className="px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-green-500 focus:outline-none"
+                      disabled={loading}
+                    >
+                      <option value="entrepreneur">Entrepreneur</option>
+                      <option value="investor">Investor</option>
+                      <option value="admin">Admin</option>
+                      <option value="employee">Employee</option>
+                      <option value="brand_ambassador">Brand Ambassador</option>
+                    </select>
+                    <button
+                      onClick={() => handleToggleBlock(user._id, user.isBlocked)}
+                      disabled={loading}
+                      className={`flex items-center justify-center px-4 py-2 text-sm font-medium text-white rounded-lg transition ${
+                        user.isBlocked
+                          ? "bg-green-600 hover:bg-green-700 disabled:bg-green-400"
+                          : "bg-red-600 hover:bg-red-700 disabled:bg-red-400"
+                      }`}
+                    >
+                      {user.isBlocked ? (
+                        <>
+                          <Unlock className="h-5 w-5 mr-1" />
+                          {loading ? "Unblocking..." : "Unblock"}
+                        </>
+                      ) : (
+                        <>
+                          <Lock className="h-5 w-5 mr-1" />
+                          {loading ? "Blocking..." : "Block"}
+                        </>
+                      )}
+                    </button>
+                    
+                    {/* Referral Actions */}
+                    <button
+                      onClick={() => handleAddReferral(user)}
+                      className="flex items-center justify-center px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition"
+                    >
+                      <UserPlus className="h-5 w-5 mr-1" />
+                      {user.referredBy ? "Edit Referral" : "Add Referral"}
+                    </button>
+                    
+                    {user.referredBy && (
+                      <button
+                        onClick={() => handleRemoveReferral(user._id)}
+                        disabled={loading}
+                        className="flex items-center justify-center px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:bg-red-400 transition"
+                      >
+                        <UserMinus className="h-5 w-5 mr-1" />
+                        Remove Referral
+                      </button>
                     )}
-                  </button>
-                  <button
-                    onClick={() => handleDeleteUser(user._id)}
-                    disabled={loading}
-                    className="flex items-center justify-center px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:bg-red-400 transition"
-                  >
-                    <Trash2 className="h-5 w-5 mr-1" />
-                    {loading ? "Deleting..." : "Delete"}
-                  </button>
+                    
+                    <button
+                      onClick={() => handleDeleteUser(user._id)}
+                      disabled={loading}
+                      className="flex items-center justify-center px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:bg-red-400 transition"
+                    >
+                      <Trash2 className="h-5 w-5 mr-1" />
+                      {loading ? "Deleting..." : "Delete"}
+                    </button>
+                  </div>
                 </div>
               </motion.div>
             ))}

@@ -8,7 +8,7 @@ const Features: React.FC = () => {
       title: 'For Entrepreneurs',
       description: 'Upload multiple projects, receive expert evaluations, and connect with investors.',
       gradient: 'from-blue-500 to-blue-700',
-      price: '₹2,000/year',
+      price: '₹2360/year',
       benefits: ['Project uploads', 'Weekly evaluations', 'MVP support', 'Go-to-market guidance']
     },
     {
@@ -16,7 +16,7 @@ const Features: React.FC = () => {
       title: 'For Investors',
       description: 'Discover curated high-potential startups across multiple industries.',
       gradient: 'from-green-500 to-green-700',
-      price: '₹5,000 one-time',
+      price: '₹11,000 one-time',
       benefits: ['Curated projects', 'Direct communication', 'Market analysis', 'Financial projections']
     },
     {
