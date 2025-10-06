@@ -70,13 +70,13 @@ const PrivacyPolicy = () => {
           For any questions or concerns regarding this Privacy Policy, please contact us at:
           <br />
           <strong className="font-semibold">Email:</strong>{" "}
-          <a href="mailto:contact@rdideabridge.com" className="text-green-600 hover:underline">
-            contact@rdideabridge.com
+          <a href="mailto:info@rdidealbridge.com" className="text-green-600 hover:underline">
+            info@rdidealbridge.com
           </a>
           <br />
-          <strong className="font-semibold">Phone:</strong> +91-8247361171
+          <strong className="font-semibold">Phone:</strong> +91-7331147054
           <br />
-          <strong className="font-semibold">Address:</strong> Hyderabad, India
+          <strong className="font-semibold">Address:</strong> Visakhapatnam,India
         </p>
       </div>
 

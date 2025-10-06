@@ -15,7 +15,7 @@ const RefundPolicy = () => {
 
         <h2 className="text-2xl font-serif font-semibold text-gray-900 mt-8 mb-4 border-l-4 border-green-500 pl-4">1. Non-Refundable Registration Fees</h2>
         <p className="mb-4">
-          All registration fees, including <strong className="font-semibold">₹2,000</strong> for entrepreneurs and <strong className="font-semibold">₹10,000</strong> for investors, are non-refundable under all circumstances.
+          All registration fees, including <strong className="font-semibold">₹2,360</strong> for entrepreneurs and <strong className="font-semibold">₹11,800</strong> for investors, are non-refundable under all circumstances.
         </p>
 
         <h2 className="text-2xl font-serif font-semibold text-gray-900 mt-8 mb-4 border-l-4 border-green-500 pl-4">2. Digital Nature of Services</h2>
@@ -38,11 +38,11 @@ const RefundPolicy = () => {
           To request a refund for a valid exception, please contact us with your payment receipt and a detailed explanation of the issue at:
           <br />
           <strong className="font-semibold">Email:</strong>{" "}
-          <a href="mailto:contact@rdideabridge.com" className="text-green-600 hover:underline">
-            contact@rdideabridge.com
+          <a href="mailto:info@rdidealbridge.com" className="text-green-600 hover:underline">
+            info@rdidealbridge.com
           </a>
           <br />
-          <strong className="font-semibold">Phone:</strong> +91-8247361171
+          <strong className="font-semibold">Phone:</strong> +91-7331147054
         </p>
 
         <h2 className="text-2xl font-serif font-semibold text-gray-900 mt-8 mb-4 border-l-4 border-green-500 pl-4">5. Processing Time</h2>
@@ -60,13 +60,13 @@ const RefundPolicy = () => {
           For any questions or concerns regarding this Refund and Return Policy, please reach out to:
           <br />
           <strong className="font-semibold">Email:</strong>{" "}
-          <a href="mailto:contact@rdideabridge.com" className="text-green-600 hover:underline">
-            contact@rdideabridge.com
+          <a href="mailto:info@rdidealbridge.com" className="text-green-600 hover:underline">
+            info@rdidealbridge.com
           </a>
           <br />
-          <strong className="font-semibold">Phone:</strong> +91-8247361171
+          <strong className="font-semibold">Phone:</strong> +91-7331147054
           <br />
-          <strong className="font-semibold">Address:</strong> Hyderabad, India
+          <strong className="font-semibold">Address:</strong> Visakhapatnam,India
         </p>
       </div>
 

@@ -130,8 +130,7 @@ const Register: React.FC = () => {
         return '₹2,360/year';
       case 'investor':
         return '₹11,800 (one-time)';
-      case 'admin':
-        return 'Free (Admin Access)';
+
       default:
         return '';
     }

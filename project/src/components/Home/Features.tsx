@@ -16,7 +16,7 @@ const Features: React.FC = () => {
       title: 'For Investors',
       description: 'Discover curated high-potential startups across multiple industries.',
       gradient: 'from-green-500 to-green-700',
-      price: '₹11,000 one-time',
+      price: '₹11,800 one-time',
       benefits: ['Curated projects', 'Direct communication', 'Market analysis', 'Financial projections']
     },
     {

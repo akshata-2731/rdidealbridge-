@@ -21,7 +21,7 @@ const BrandAmbassadorDashboard: React.FC = () => {
       }
 
       try {
-        const referralsResponse = await axios.get('http://localhost:5000/api/my-referrals', {
+        const referralsResponse = await axios.get('https://rdidealbridge.com/api/my-referrals', {
           headers: { Authorization: `Bearer ${token}` },
           withCredentials: true,
         });

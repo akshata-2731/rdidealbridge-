@@ -4,6 +4,7 @@ import Features from './Features';
 import Pricing from './Pricing';
 import Certificates from './Certificates';
 import Footer from './Footer';
+import WhatsAppButton from './Whatsapp';
 const Home: React.FC = () => {
   return (
     <div>
@@ -12,6 +13,7 @@ const Home: React.FC = () => {
       <Pricing />
       <Certificates />
       <Footer />
+      <WhatsAppButton />
     </div>
   );
 };

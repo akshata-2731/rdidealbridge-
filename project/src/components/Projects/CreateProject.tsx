@@ -38,16 +38,39 @@ const CreateProject: React.FC = () => {
     financialProjections: '',
     tags: [],
   });
-  const [files, setFiles] = useState<File[]>([]);
+  const [coverPhoto, setCoverPhoto] = useState<File | null>(null); // Renamed to coverPhoto
+  const [documents, setDocuments] = useState<File[]>([]);
   const [currentTag, setCurrentTag] = useState('');
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
   const [loading, setLoading] = useState(false);
+  const [hasExistingProject, setHasExistingProject] = useState(false);
+  const [checkingProject, setCheckingProject] = useState(true);
 
   useEffect(() => {
     if (!isAuthenticated || user?.role !== 'entrepreneur') {
       navigate('/login');
+      return;
     }
-  }, [isAuthenticated, user, navigate]);
+
+    const checkExistingProject = async () => {
+      try {
+        const API_URL = 'https://rdidealbridge.com';
+        const response = await axios.get(`${API_URL}/api/projects`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+
+        if (response.data.projects && response.data.projects.length > 0) {
+          setHasExistingProject(true);
+        }
+      } catch (err) {
+        console.error('Error checking for existing projects:', err);
+      } finally {
+        setCheckingProject(false);
+      }
+    };
+
+    checkExistingProject();
+  }, [isAuthenticated, user, navigate, token]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -63,25 +86,54 @@ const CreateProject: React.FC = () => {
     }
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleCoverPhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const validTypes = ['image/jpeg', 'image/png', 'image/gif'];
+    const maxSize = 5 * 1024 * 1024; // 5MB to match backend
+
+    if (!validTypes.includes(file.type)) {
+      setErrors(prev => ({
+        ...prev,
+        coverPhoto: 'Invalid file type. Allowed: JPEG, PNG, GIF',
+      }));
+      return;
+    }
+    if (file.size > maxSize) {
+      setErrors(prev => ({
+        ...prev,
+        coverPhoto: 'Cover photo size exceeds 5MB',
+      }));
+      return;
+    }
+
+    setCoverPhoto(file);
+    setErrors(prev => ({
+      ...prev,
+      coverPhoto: '',
+    }));
+  };
+
+  const handleDocumentChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFiles = Array.from(e.target.files || []);
     if (selectedFiles.length === 0) return;
 
-    const validFiles = selectedFiles.filter(file => {
-      const validTypes = ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
-      const maxSize = 5 * 1024 * 1024; // 10MB
+    const validTypes = ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
+    const maxSize = 5 * 1024 * 1024; // 5MB
 
+    const validFiles = selectedFiles.filter(file => {
       if (!validTypes.includes(file.type)) {
         setErrors(prev => ({
           ...prev,
-          documents: `Invalid file type. Allowed: PDF, DOCX`,
+          documents: `Invalid file type for ${file.name}. Allowed: PDF, DOCX`,
         }));
         return false;
       }
       if (file.size > maxSize) {
         setErrors(prev => ({
           ...prev,
-          documents: `File size exceeds 5MB`,
+          documents: `File ${file.name} size exceeds 5MB`,
         }));
         return false;
       }
@@ -89,7 +141,7 @@ const CreateProject: React.FC = () => {
     });
 
     const maxCount = 3;
-    if (files.length + validFiles.length > maxCount) {
+    if (documents.length + validFiles.length > maxCount) {
       setErrors(prev => ({
         ...prev,
         documents: `Maximum ${maxCount} documents allowed`,
@@ -97,15 +149,19 @@ const CreateProject: React.FC = () => {
       return;
     }
 
-    setFiles(prev => [...prev, ...validFiles]);
+    setDocuments(prev => [...prev, ...validFiles]);
     setErrors(prev => ({
       ...prev,
       documents: '',
     }));
   };
 
-  const removeFile = (index: number) => {
-    setFiles(prev => prev.filter((_, i) => i !== index));
+  const removeDocument = (index: number) => {
+    setDocuments(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const removeCoverPhoto = () => {
+    setCoverPhoto(null);
   };
 
   const addTag = () => {
@@ -154,7 +210,7 @@ const CreateProject: React.FC = () => {
       newErrors.shortDescription = 'Short description must be under 150 characters';
     }
 
-    if (files.length > 3) newErrors.documents = 'Maximum 3 documents allowed';
+    if (documents.length > 3) newErrors.documents = 'Maximum 3 documents allowed';
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -172,8 +228,6 @@ const CreateProject: React.FC = () => {
 
     try {
       const formDataToSend = new FormData();
-
-      // Append all form fields
       Object.entries(formData).forEach(([key, value]) => {
         if (value !== null && value !== undefined && value !== '') {
           if (key === 'tags') {
@@ -184,22 +238,20 @@ const CreateProject: React.FC = () => {
         }
       });
 
-      // Append files
-      files.forEach(file => {
-        formDataToSend.append('documents', file);
+      if (coverPhoto) {
+        formDataToSend.append('coverPhoto', coverPhoto); // Changed to 'coverPhoto' to match backend
+      }
+      documents.forEach(doc => {
+        formDataToSend.append('documents', doc); // Changed to 'documents' to match backend
       });
 
-      const API_URL = 'http://localhost:5000';
-      const response = await axios.post(
-        `${API_URL}/api/projects`,
-        formDataToSend,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            'Content-Type': 'multipart/form-data',
-          },
-        }
-      );
+      const API_URL = 'https://rdidealbridge.com';
+      const response = await axios.post(`${API_URL}/api/projects`, formDataToSend, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'multipart/form-data',
+        },
+      });
 
       if (response.status === 201) {
         navigate('/entrepreneur-dashboard');
@@ -208,11 +260,50 @@ const CreateProject: React.FC = () => {
       console.error('Full error object:', err);
       console.error('Error response data:', err.response?.data);
       console.error('Error response status:', err.response?.status);
+
+      if (err.response?.status === 400 && err.response?.data?.message === 'You can only create one project. Please update your existing project instead.') {
+        setHasExistingProject(true);
+      }
+
       setErrors({ submit: err.response?.data?.message || 'Failed to create project' });
     } finally {
       setLoading(false);
     }
   };
+
+  if (checkingProject) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+          <p className="mt-4 text-gray-600">Checking project status...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (hasExistingProject) {
+    return (
+      <div className="min-h-screen bg-gray-50 py-8">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 text-center">
+            <h2 className="text-2xl font-bold text-gray-900 mb-4">
+              You Already Have a Project
+            </h2>
+            <p className="text-gray-600 mb-6">
+              Each entrepreneur can only create one project. Please update your existing project instead.
+            </p>
+            <Link
+              to="/entrepreneur-dashboard"
+              className="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+            >
+              Back to Dashboard
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gray-50 py-8">
@@ -225,7 +316,7 @@ const CreateProject: React.FC = () => {
             <ArrowLeft className="w-4 h-4 mr-2" />
             Back to dashboard
           </Link>
-          
+
           <h1 className="text-3xl font-bold text-gray-900 mb-2">Create New Project</h1>
           <p className="text-gray-600">
             Share your innovative idea with potential investors
@@ -235,7 +326,7 @@ const CreateProject: React.FC = () => {
         <form onSubmit={handleSubmit} className="space-y-8">
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
             <h2 className="text-xl font-semibold text-gray-900 mb-6">Basic Information</h2>
-            
+
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <div className="lg:col-span-2">
                 <label htmlFor="title" className="block text-sm font-medium text-gray-700 mb-1">
@@ -377,8 +468,36 @@ const CreateProject: React.FC = () => {
             <h2 className="text-xl font-semibold text-gray-900 mb-6">File Uploads</h2>
             <div className="grid grid-cols-1 gap-6">
               <div>
+                <label htmlFor="coverPhoto" className="block text-sm font-medium text-gray-700 mb-1">
+                  Cover Photo (JPEG/PNG/GIF, Max 5MB)
+                </label>
+                <input
+                  type="file"
+                  id="coverPhoto"
+                  name="coverPhoto"
+                  accept="image/jpeg,image/png,image/gif"
+                  onChange={handleCoverPhotoChange}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  aria-describedby={errors.coverPhoto ? 'coverPhoto-error' : undefined}
+                />
+                {errors.coverPhoto && <p id="coverPhoto-error" className="text-red-600 text-sm mt-1">{errors.coverPhoto}</p>}
+                {coverPhoto && (
+                  <div className="mt-2 flex items-center">
+                    <span className="text-blue-600">{coverPhoto.name}</span>
+                    <button
+                      type="button"
+                      onClick={removeCoverPhoto}
+                      className="ml-2 text-red-600"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div>
                 <label htmlFor="documents" className="block text-sm font-medium text-gray-700 mb-1">
-                  Documents (Max 3, PDF/DOCX, 10MB each)
+                  Documents (Max 3, PDF/DOCX, 5MB each)
                 </label>
                 <input
                   type="file"
@@ -386,19 +505,19 @@ const CreateProject: React.FC = () => {
                   name="documents"
                   accept=".pdf,.docx"
                   multiple
-                  onChange={handleFileChange}
+                  onChange={handleDocumentChange}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                   aria-describedby={errors.documents ? 'documents-error' : undefined}
                 />
                 {errors.documents && <p id="documents-error" className="text-red-600 text-sm mt-1">{errors.documents}</p>}
-                {files.length > 0 && (
+                {documents.length > 0 && (
                   <div className="mt-2 flex flex-col gap-1">
-                    {files.map((file, index) => (
+                    {documents.map((file, index) => (
                       <div key={index} className="flex items-center">
                         <span className="text-blue-600">{file.name}</span>
                         <button
                           type="button"
-                          onClick={() => removeFile(index)}
+                          onClick={() => removeDocument(index)}
                           className="ml-2 text-red-600"
                         >
                           <X className="w-4 h-4" />
@@ -441,7 +560,7 @@ const CreateProject: React.FC = () => {
             <div className="grid grid-cols-1 gap-6">
               <div>
                 <label htmlFor="fundingAsk" className="block text-sm font-medium text-gray-700 mb-1">
-                  Funding Ask (₹) *
+                  Funding Ask ($) *
                 </label>
                 <input
                   type="number"

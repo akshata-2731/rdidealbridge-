@@ -2,13 +2,14 @@ const express = require('express');
 const { 
   signup, 
   login, 
-  staffLogin, // Add this import
+  staffLogin,
   verifyToken, 
   getUser, 
   refreshToken, 
   logout, 
   createUserByAdmin, 
-  getMyReferrals 
+  getMyReferrals,
+  findUserByEmail
 } = require('../controllers/user-controller');
 const multer = require('multer');
 
@@ -29,14 +30,12 @@ const uploadProfilePic = multer({
 
 const router = express.Router();
 
-// Updated routes with profile picture upload
 router.post('/signup', uploadProfilePic.single('profilePic'), signup);
 router.post('/login', login);
-router.post('/staff-login', staffLogin); // Add staff login route
+router.post('/staff-login', staffLogin);
 router.post('/create-user', verifyToken, uploadProfilePic.single('profilePic'), createUserByAdmin);
-
-// Other routes remain the same
 router.get('/user', verifyToken, getUser);
+router.get('/users/:email', verifyToken, findUserByEmail);
 router.post('/refresh-token', refreshToken);
 router.post('/logout', logout);
 router.get('/my-referrals', verifyToken, getMyReferrals);
@@ -49,7 +48,6 @@ router.put('/users/:id/referral', verifyToken, async (req, res) => {
     const { referredBy } = req.body;
     const userId = req.params.id;
 
-    // Validate that the referredBy user exists and is an employee or brand ambassador
     if (referredBy) {
       const referrer = await User.findById(referredBy);
       if (!referrer || !['employee', 'brand_ambassador'].includes(referrer.role)) {
@@ -72,10 +70,6 @@ router.put('/users/:id/referral', verifyToken, async (req, res) => {
     res.status(500).json({ message: 'Server error' });
   }
 });
-
-
-
-
 router.get('/users/find-by-custom-id/:customId', verifyToken, async (req, res) => {
   try {
     if (!req.user || req.user.role !== 'admin') {
@@ -95,4 +89,5 @@ router.get('/users/find-by-custom-id/:customId', verifyToken, async (req, res) =
     res.status(500).json({ message: 'Server error' });
   }
 });
+
 module.exports = router;

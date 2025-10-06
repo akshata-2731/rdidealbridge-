@@ -48,19 +48,19 @@ const Footer = () => {
               <li className="flex items-center gap-3">
                 <Mail className="w-5 h-5 text-green-400" />
                 <a
-                  href="mailto:contact@rdideabridge.com"
+                  href="mailto:contact@rdidealbridge.com"
                   className="hover:text-white transition"
                 >
-                  contact@rdideabridge.com
+                  info@rdidealbridge.com
                 </a>
               </li>
               <li className="flex items-center gap-3">
                 <Phone className="w-5 h-5 text-green-400" />
-                <span>+91-8247361171</span>
+                <span>+91-7331147054</span>
               </li>
               <li className="flex items-center gap-3">
                 <MapPin className="w-5 h-5 text-green-400" />
-                <span>Hyderabad, India</span>
+                <span>Vishakhapatnam, India</span>
               </li>
             </ul>
           </div>

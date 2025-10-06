@@ -6,11 +6,11 @@ const Pricing: React.FC = () => {
   const plans = [
     {
       name: 'Entrepreneur',
-      price: '₹2360/-',
+      price: '₹2360',
       period: 'per year',
       description: 'Perfect for innovators ready to showcase their ideas',
       features: [
-        'Upload multiple projects (6-month cycle)',
+        'Upload a project (6-month cycle)',
         'Weekly/bi-weekly evaluations',
         'MVP development support',
         'Financial modeling assistance',
@@ -25,7 +25,7 @@ const Pricing: React.FC = () => {
     },
     {
       name: 'Investor',
-      price: '₹11,800/-',
+      price: '₹11,800',
       period: 'one-time (valid until investment)',
       description: 'For investors seeking high-potential startups',
       features: [

@@ -22,13 +22,13 @@ const InvestorDashboard: React.FC = () => {
 
       try {
         // Fetch featured projects
-        const projectsResponse = await axios.get('http://localhost:5000/api/projects', {
+        const projectsResponse = await axios.get('https://rdidealbridge.com/api/projects', {
           headers: { Authorization: `Bearer ${token}` },
           withCredentials: true,
         });
 
         // Fetch investor's interest requests
-        const interestsResponse = await axios.get('http://localhost:5000/api/investor/requests', {
+        const interestsResponse = await axios.get('https://rdidealbridge.com/api/investor/requests', {
           headers: { Authorization: `Bearer ${token}` },
           withCredentials: true,
         });

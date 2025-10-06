@@ -16,9 +16,9 @@ const TermsAndConditions = () => {
 
         <h2 className="text-2xl font-serif font-semibold text-gray-900 mt-8 mb-4 border-l-4 border-green-500 pl-4">2. Registration Fees</h2>
         <p className="mb-4">
-          Entrepreneurs are required to pay a non-refundable registration fee of <strong className="font-semibold">₹2,000</strong>, valid for one year.
+          Entrepreneurs are required to pay a non-refundable registration fee of <strong className="font-semibold">₹2,360</strong>, valid for one year.
           <br />
-          Investors are required to pay a one-time registration fee of <strong className="font-semibold">₹10,000</strong>, valid until their first investment or project purchase.
+          Investors are required to pay a one-time registration fee of <strong className="font-semibold">₹11,800</strong>, valid until their first investment or project purchase.
         </p>
 
         <h2 className="text-2xl font-serif font-semibold text-gray-900 mt-8 mb-4 border-l-4 border-green-500 pl-4">3. Content Ownership</h2>
@@ -56,13 +56,13 @@ const TermsAndConditions = () => {
           For any questions or concerns regarding these Terms and Conditions, please contact us at:
           <br />
           <strong className="font-semibold">Email:</strong>{" "}
-          <a href="mailto:contact@rdideabridge.com" className="text-green-600 hover:underline">
-            contact@rdideabridge.com
+          <a href="mailto:info@rdidealbridge.com" className="text-green-600 hover:underline">
+            info@rdidealbridge.com
           </a>
           <br />
-          <strong className="font-semibold">Phone:</strong> +91-8247361171
+          <strong className="font-semibold">Phone:</strong> +91-7331147054
           <br />
-          <strong className="font-semibold">Address:</strong> Hyderabad, India
+          <strong className="font-semibold">Address:</strong> Visakhapatnam,India
         </p>
       </div>
 

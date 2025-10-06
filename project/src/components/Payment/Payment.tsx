@@ -72,7 +72,7 @@ const Payment: React.FC = () => {
     try {
       // Step 1: Create order on backend
       const response = await axios.post(
-        'http://localhost:5000/api/create-order',
+        'https://rdidealbridge.com/api/create-order',
         {
           amount: getPrice() * 100, // Convert to paise
           currency: 'INR'
@@ -99,7 +99,7 @@ const Payment: React.FC = () => {
           try {
             // Step 3: Verify payment on backend
             const verifyResponse = await axios.post(
-              'http://localhost:5000/api/verify-payment',
+              'https://rdidealbridge.com/api/verify-payment',
               {
                 razorpay_order_id: response.razorpay_order_id,
                 razorpay_payment_id: response.razorpay_payment_id,

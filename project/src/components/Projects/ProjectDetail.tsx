@@ -1,4 +1,3 @@
-// ProjectDetail.tsx
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft, Users, Calendar, TrendingUp, Target, Star } from 'lucide-react';
@@ -11,12 +10,12 @@ const ProjectDetail: React.FC = () => {
   const [project, setProject] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [successMessage, setSuccessMessage] = useState(''); // New state for success message
+  const [successMessage, setSuccessMessage] = useState('');
 
   useEffect(() => {
     const fetchProject = async () => {
       try {
-        const response = await axios.get(`http://localhost:5000/api/projects/${id}`, {
+        const response = await axios.get(`https://rdidealbridge.com/api/projects/${id}`, {
           headers: { Authorization: `Bearer ${token}` },
           withCredentials: true,
         });
@@ -42,7 +41,7 @@ const ProjectDetail: React.FC = () => {
     }
     try {
       await axios.post(
-        'http://localhost:5000/api/investor/contact-admin', // Corrected URL
+        'https://rdidealbridge.com/api/investor/contact-admin',
         { projectId: id, requestType: 'express-interest', message: `An investor is interested in project ${project.title}` },
         { headers: { Authorization: `Bearer ${token}` }, withCredentials: true }
       );
@@ -106,8 +105,7 @@ const ProjectDetail: React.FC = () => {
             <ArrowLeft className="w-4 h-4 mr-2" />
             Back to projects
           </Link>
-          
-          {/* Success Message */}
+
           {successMessage && (
             <div className="mb-6 bg-green-50 border border-green-200 rounded-lg p-4">
               <p className="text-green-700">{successMessage}</p>
@@ -115,6 +113,19 @@ const ProjectDetail: React.FC = () => {
           )}
 
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-8">
+            {/* Cover Photo */}
+            {project.coverPhoto ? (
+              <img
+                src={project.coverPhoto}
+                alt={project.title}
+                className="w-full h-64 object-cover rounded-lg mb-6"
+              />
+            ) : (
+              <div className="w-full h-64 bg-gradient-to-r from-blue-500 to-indigo-600 flex items-center justify-center text-white text-2xl font-bold rounded-lg mb-6">
+                {project.title.slice(0, 1)}
+              </div>
+            )}
+
             <div className="flex justify-between items-start mb-6">
               <div className="flex-1">
                 <h1 className="text-3xl font-bold text-gray-900 mb-4">{project.title}</h1>
@@ -130,7 +141,7 @@ const ProjectDetail: React.FC = () => {
                   </span>
                 </div>
               </div>
-              
+
               {project.evaluationScore && (
                 <div className="text-center bg-green-50 rounded-lg p-4 ml-6">
                   <div className="flex items-center justify-center space-x-1 mb-1">
@@ -144,11 +155,11 @@ const ProjectDetail: React.FC = () => {
                 </div>
               )}
             </div>
-            
+
             <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
               <div className="text-center">
                 <TrendingUp className="w-8 h-8 text-green-600 mx-auto mb-2" />
-                <div className="text-2xl font-bold text-gray-900">₹{(project.fundingAsk / 100000).toFixed(1)}L</div>
+                <div className="text-2xl font-bold text-gray-900">${(project.fundingAsk / 100000).toFixed(1)}L</div>
                 <div className="text-sm text-gray-600">Funding Ask</div>
               </div>
               <div className="text-center">
@@ -235,13 +246,6 @@ const ProjectDetail: React.FC = () => {
                 <h3 className="font-semibold text-gray-900">{project.creator.name}</h3>
                 <p className="text-sm text-gray-600">Project Lead</p>
               </div>
-              
-              <div className="space-y-3">
-                {/* <div className="flex items-center text-sm text-gray-600">
-                  <MapPin className="w-4 h-4 mr-2" />
-                  Mumbai, India
-                </div> */}
-              </div>
             </div>
 
             <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
@@ -276,7 +280,7 @@ const ProjectDetail: React.FC = () => {
               <div className="space-y-3">
                 <div className="flex justify-between">
                   <span className="text-gray-600">Funding Ask:</span>
-                  <span className="font-medium text-gray-900">₹{(project.fundingAsk / 100000).toFixed(1)}L</span>
+                  <span className="font-medium text-gray-900">${(project.fundingAsk / 100000).toFixed(1)}L</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-600">Industry:</span>
@@ -291,7 +295,7 @@ const ProjectDetail: React.FC = () => {
                   <span className="font-medium text-gray-900 capitalize">{project.mvpStatus}</span>
                 </div>
               </div>
-              
+
               <button
                 onClick={handleExpressInterest}
                 disabled={user?.role !== 'investor'}

@@ -16,6 +16,7 @@ const AdminCreateUser: React.FC = () => {
     phone: "",
     collegeName: "",
     referredBy: "",
+    customId: "", // Added customId field
   });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -29,6 +30,27 @@ const AdminCreateUser: React.FC = () => {
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
+    // Clear error when user starts typing
+    setError("");
+  };
+
+  const validateForm = () => {
+    if (!formData.name.trim()) return "Name is required";
+    if (!formData.email.trim()) return "Email is required";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) return "Invalid email format";
+    if (!formData.password.trim()) return "Password is required";
+    if (formData.password.length < 6) return "Password must be at least 6 characters";
+    if ((formData.role === "employee" || formData.role === "brand_ambassador") && !formData.collegeName.trim()) {
+      return "College name is required for employees and brand ambassadors";
+    }
+    if ((formData.role === "employee" || formData.role === "brand_ambassador") && !formData.customId.trim()) {
+      return "Custom ID is required for employees and brand ambassadors";
+    }
+    if ((formData.role === "employee" || formData.role === "brand_ambassador") && 
+        !/^[a-zA-Z0-9_-]{3,20}$/.test(formData.customId)) {
+      return "Custom ID must be 3-20 characters long and contain only letters, numbers, underscores, or hyphens";
+    }
+    return "";
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -37,9 +59,16 @@ const AdminCreateUser: React.FC = () => {
     setSuccess("");
     setLoading(true);
 
+    const validationError = validateForm();
+    if (validationError) {
+      setError(validationError);
+      setLoading(false);
+      return;
+    }
+
     try {
       const response = await axios.post(
-        "http://localhost:5000/api/create-user",
+        "https://rdidealbridge.com/api/create-user",
         formData,
         {
           headers: { 
@@ -57,7 +86,8 @@ const AdminCreateUser: React.FC = () => {
         role: "entrepreneur", 
         phone: "",
         collegeName: "",
-        referredBy: "" 
+        referredBy: "",
+        customId: ""
       });
     } catch (err: any) {
       console.error("Create user error:", err);
@@ -158,25 +188,45 @@ const AdminCreateUser: React.FC = () => {
                 className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:outline-none"
               />
             </div>
-            {(formData.role === 'employee' || formData.role === 'brand_ambassador') && (
-              <div>
-                <label htmlFor="collegeName" className="block text-sm font-medium text-gray-700">
-                  College Name
-                </label>
-                <input
-                  type="text"
-                  name="collegeName"
-                  id="collegeName"
-                  value={formData.collegeName}
-                  onChange={handleChange}
-                  required
-                  className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:outline-none"
-                />
-              </div>
+            {(formData.role === "employee" || formData.role === "brand_ambassador") && (
+              <>
+                <div>
+                  <label htmlFor="collegeName" className="block text-sm font-medium text-gray-700">
+                    College Name
+                  </label>
+                  <input
+                    type="text"
+                    name="collegeName"
+                    id="collegeName"
+                    value={formData.collegeName}
+                    onChange={handleChange}
+                    required
+                    className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="customId" className="block text-sm font-medium text-gray-700">
+                    Custom ID
+                  </label>
+                  <input
+                    type="text"
+                    name="customId"
+                    id="customId"
+                    value={formData.customId}
+                    onChange={handleChange}
+                    required
+                    placeholder="e.g., EMP_JOHNDOE123"
+                    className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:outline-none"
+                  />
+                  <p className="mt-1 text-sm text-gray-500">
+                    3-20 characters, letters, numbers, underscores, or hyphens only
+                  </p>
+                </div>
+              </>
             )}
             <div>
               <label htmlFor="referredBy" className="block text-sm font-medium text-gray-700">
-                EMP ID
+                Referred By (Optional)
               </label>
               <input
                 type="text"
@@ -184,6 +234,7 @@ const AdminCreateUser: React.FC = () => {
                 id="referredBy"
                 value={formData.referredBy}
                 onChange={handleChange}
+                placeholder="Enter referrer's custom ID or email"
                 className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:outline-none"
               />
             </div>

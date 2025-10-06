@@ -20,12 +20,25 @@ import { useAuth } from "../../contexts/AuthContext";
 import axios from "axios";
 import { motion, AnimatePresence } from "framer-motion";
 
+interface User {
+  _id: string;
+  name: string;
+  email: string;
+  role: string;
+  customId?: string;
+  referredBy?: { _id: string; name: string; customId?: string; email: string } | null;
+  isBlocked: boolean;
+  subscriptionActive: boolean;
+  investmentMade: boolean;
+  createdAt: string;
+}
+
 const AdminDashboard = () => {
   const { user, token, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const [draftProjects, setDraftProjects] = useState<any[]>([]);
   const [publishedProjects, setPublishedProjects] = useState<any[]>([]);
-  const [users, setUsers] = useState<any[]>([]);
+  const [users, setUsers] = useState<User[]>([]);
   const [investorRequests, setInvestorRequests] = useState<any[]>([]);
   const [stats, setStats] = useState({
     draftProjects: 0,
@@ -45,10 +58,8 @@ const AdminDashboard = () => {
   const [actionTarget, setActionTarget] = useState<string | null>(null);
   const [isDraft, setIsDraft] = useState(true);
   const [roleFilter, setRoleFilter] = useState("all");
-  
-  // New state variables for referral management
   const [showReferralModal, setShowReferralModal] = useState(false);
-  const [selectedUser, setSelectedUser] = useState(null);
+  const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [referralId, setReferralId] = useState("");
   const [referralError, setReferralError] = useState("");
 
@@ -64,23 +75,23 @@ const AdminDashboard = () => {
       try {
         setLoading(true);
         const [draftRes, publishedRes, usersRes, statsRes, requestsRes] = await Promise.all([
-          axios.get("http://localhost:5000/api/projects/draft", {
+          axios.get("https://rdidealbridge.com/api/projects/draft", {
             headers: { Authorization: `Bearer ${token}` },
             withCredentials: true,
           }),
-          axios.get("http://localhost:5000/api/projects/published", {
+          axios.get("https://rdidealbridge.com/api/projects/published", {
             headers: { Authorization: `Bearer ${token}` },
             withCredentials: true,
           }),
-          axios.get("http://localhost:5000/api/users", {
+          axios.get("https://rdidealbridge.com/api/users", {
             headers: { Authorization: `Bearer ${token}` },
             withCredentials: true,
           }),
-          axios.get("http://localhost:5000/api/stats", {
+          axios.get("https://rdidealbridge.com/api/stats", {
             headers: { Authorization: `Bearer ${token}` },
             withCredentials: true,
           }),
-          axios.get("http://localhost:5000/api/investor/requests", {
+          axios.get("https://rdidealbridge.com/api/investor/requests", {
             headers: { Authorization: `Bearer ${token}` },
             withCredentials: true,
           }),
@@ -109,7 +120,7 @@ const AdminDashboard = () => {
     setLoading(true);
     try {
       await axios.put(
-        `http://localhost:5000/api/projects/${projectId}/publish`,
+        `https://rdidealbridge.com/api/projects/${projectId}/publish`,
         {},
         {
           headers: { Authorization: `Bearer ${token}` },
@@ -117,12 +128,12 @@ const AdminDashboard = () => {
         }
       );
       setDraftProjects((prev) => prev.filter((p) => p._id !== projectId));
-      const publishedRes = await axios.get("http://localhost:5000/api/projects/published", {
+      const publishedRes = await axios.get("https://rdidealbridge.com/api/projects/published", {
         headers: { Authorization: `Bearer ${token}` },
         withCredentials: true,
       });
       setPublishedProjects(publishedRes.data.projects?.filter((p: any) => p) || []);
-      const statsRes = await axios.get("http://localhost:5000/api/stats", {
+      const statsRes = await axios.get("https://rdidealbridge.com/api/stats", {
         headers: { Authorization: `Bearer ${token}` },
         withCredentials: true,
       });
@@ -146,7 +157,7 @@ const AdminDashboard = () => {
     setLoading(true);
     try {
       await axios.put(
-        `http://localhost:5000/api/users/${userId}/role`,
+        `https://rdidealbridge.com/api/users/${userId}/role`,
         { role: newRole },
         {
           headers: { Authorization: `Bearer ${token}` },
@@ -184,80 +195,85 @@ const AdminDashboard = () => {
     setShowPasswordPrompt(true);
   };
 
-  // Function to open referral modal
-  const handleAddReferral = (user) => {
+  const handleAddReferral = (user: User) => {
     setSelectedUser(user);
     setReferralId(user.referredBy?.customId || "");
     setShowReferralModal(true);
     setReferralError("");
   };
 
-// Function to update referral (using dedicated endpoint)
-const handleUpdateReferral = async () => {
-  if (!referralId.trim()) {
-    setReferralError("Please enter a referral ID");
-    return;
-  }
-
-  setLoading(true);
-  try {
-    // Use the dedicated endpoint to find user by customId
-    const referrerResponse = await axios.get(
-      `http://localhost:5000/api/users/find-by-custom-id/${referralId}`,
-      {
-        headers: { Authorization: `Bearer ${token}` },
-        withCredentials: true,
-      }
-    );
-
-    const referrer = referrerResponse.data.user;
-
-    // Validate that the found user is an employee or brand ambassador
-    if (!["employee", "brand_ambassador"].includes(referrer.role)) {
-      setReferralError("This user is not an employee or brand ambassador");
-      setLoading(false);
+  const handleUpdateReferral = async () => {
+    if (!referralId.trim()) {
+      setReferralError("Referral ID cannot be empty");
+      return;
+    }
+    if (!/^[a-zA-Z0-9-]+$/.test(referralId)) {
+      setReferralError("Referral ID can only contain letters, numbers, and hyphens");
       return;
     }
 
-    // Update the user with the referrer's _id
-    await axios.put(
-      `http://localhost:5000/api/users/${selectedUser._id}/referral`,
-      { referredBy: referrer._id },
-      {
-        headers: { Authorization: `Bearer ${token}` },
-        withCredentials: true,
-      }
-    );
-
-    // Update the local state
-    setUsers(prev =>
-      prev.map(u =>
-        u._id === selectedUser._id
-          ? { ...u, referredBy: { _id: referrer._id, name: referrer.name, customId: referrer.customId } }
-          : u
-      )
-    );
-
-    setShowReferralModal(false);
-    setReferralId("");
-    setReferralError("");
-  } catch (err) {
-    console.error("Update referral error:", err);
-    if (err.response?.status === 404) {
-      setReferralError("No user found with this ID");
-    } else {
-      setReferralError(err.response?.data?.message || "Failed to update referral");
+    if (!selectedUser) {
+      setReferralError("No user selected");
+      return;
     }
-  } finally {
-    setLoading(false);
-  }
-};
-  // Function to remove referral
-  const handleRemoveReferral = async (userId) => {
+
+    setLoading(true);
+    try {
+      const referrerResponse = await axios.get(
+        `https://rdidealbridge.com/api/users/find-by-custom-id/${referralId}`,
+        {
+          headers: { Authorization: `Bearer ${token}` },
+          withCredentials: true,
+        }
+      );
+
+      const referrer: User = referrerResponse.data.user;
+
+      if (!["employee", "brand_ambassador"].includes(referrer.role)) {
+        setReferralError("Referrer must be an employee or brand ambassador");
+        return;
+      }
+
+      await axios.put(
+        `https://rdidealbridge.com/api/users/${selectedUser._id}/referral`,
+        { referredBy: referrer._id },
+        {
+          headers: { Authorization: `Bearer ${token}` },
+          withCredentials: true,
+        }
+      );
+
+      setUsers((prev) =>
+        prev.map((u) =>
+          u._id === selectedUser._id
+            ? { ...u, referredBy: { _id: referrer._id, name: referrer.name, customId: referrer.customId, email: referrer.email } }
+            : u
+        )
+      );
+
+      setShowReferralModal(false);
+      setReferralId("");
+      setReferralError("");
+      setSelectedUser(null);
+    } catch (err: any) {
+      console.error("Update referral error:", err);
+      if (err.response?.status === 404) {
+        setReferralError("No user found with this ID");
+      } else if (err.response?.status === 400) {
+        setReferralError(err.response.data.message || "Invalid referral data");
+      } else {
+        setReferralError("Failed to update referral. Please try again.");
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRemoveReferral = async (userId: string) => {
     setLoading(true);
     try {
       await axios.put(
-        `http://localhost:5000/api/users/${userId}/referral`,
+        `https://rdidealbridge.com/api/users/${userId}/referral`,
         { referredBy: null },
         {
           headers: { Authorization: `Bearer ${token}` },
@@ -265,13 +281,12 @@ const handleUpdateReferral = async () => {
         }
       );
 
-      // Update the local state
-      setUsers(prev =>
-        prev.map(u =>
+      setUsers((prev) =>
+        prev.map((u) =>
           u._id === userId ? { ...u, referredBy: null } : u
         )
       );
-    } catch (err) {
+    } catch (err: any) {
       console.error("Remove referral error:", err);
       setError(err.response?.data?.message || "Failed to remove referral");
     } finally {
@@ -289,7 +304,7 @@ const handleUpdateReferral = async () => {
     setPasswordError("");
     try {
       if (actionType === "deleteProject" && actionTarget) {
-        await axios.delete(`http://localhost:5000/api/projects/${actionTarget}`, {
+        await axios.delete(`https://rdidealbridge.com/api/projects/${actionTarget}`, {
           headers: { Authorization: `Bearer ${token}` },
           withCredentials: true,
         });
@@ -300,7 +315,7 @@ const handleUpdateReferral = async () => {
         }
       } else if (actionType === "toggleBlock" && actionTarget) {
         await axios.put(
-          `http://localhost:5000/api/users/${actionTarget}/block`,
+          `https://rdidealbridge.com/api/users/${actionTarget}/block`,
           {},
           {
             headers: { Authorization: `Bearer ${token}` },
@@ -313,14 +328,14 @@ const handleUpdateReferral = async () => {
           )
         );
       } else if (actionType === "deleteUser" && actionTarget) {
-        await axios.delete(`http://localhost:5000/api/users/${actionTarget}`, {
+        await axios.delete(`https://rdidealbridge.com/api/users/${actionTarget}`, {
           headers: { Authorization: `Bearer ${token}` },
           withCredentials: true,
         });
         setUsers((prev) => prev.filter((u) => u._id !== actionTarget));
       } else if (actionType === "updateInvestorRequest" && actionTarget) {
         await axios.put(
-          `http://localhost:5000/api/investor/requests/${actionTarget}`,
+          `https://rdidealbridge.com/api/investor/requests/${actionTarget}`,
           { status: isDraft ? 'approved' : 'rejected' },
           {
             headers: { Authorization: `Bearer ${token}` },
@@ -333,7 +348,7 @@ const handleUpdateReferral = async () => {
           )
         );
       }
-      const statsRes = await axios.get("http://localhost:5000/api/stats", {
+      const statsRes = await axios.get("https://rdidealbridge.com/api/stats", {
         headers: { Authorization: `Bearer ${token}` },
         withCredentials: true,
       });
@@ -381,7 +396,7 @@ const handleUpdateReferral = async () => {
   );
 
   return (
-    <div className="min-h-screen bg-gray-100 py-12 px-4 sm:px-6 lg:px-8">
+<div className="min-h-screen bg-gray-100 py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto space-y-8">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-gray-300 pb-4">
@@ -395,6 +410,13 @@ const handleUpdateReferral = async () => {
             >
               <PlusCircle className="h-5 w-5 mr-1" />
               Create User
+            </Link>
+            <Link
+              to="/admin-create-project"
+              className="flex items-center text-green-600 hover:text-green-700"
+            >
+              <PlusCircle className="h-5 w-5 mr-1" />
+              Create Project
             </Link>
             <Link
               to="/"
@@ -665,6 +687,7 @@ const handleUpdateReferral = async () => {
                       setShowReferralModal(false);
                       setReferralId("");
                       setReferralError("");
+                      setSelectedUser(null);
                     }}
                     className="px-4 py-2 text-sm font-medium text-gray-600 rounded-lg hover:bg-gray-100"
                   >
@@ -866,8 +889,6 @@ const handleUpdateReferral = async () => {
                         </>
                       )}
                     </button>
-                    
-                    {/* Referral Actions */}
                     <button
                       onClick={() => handleAddReferral(user)}
                       className="flex items-center justify-center px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition"
@@ -875,7 +896,6 @@ const handleUpdateReferral = async () => {
                       <UserPlus className="h-5 w-5 mr-1" />
                       {user.referredBy ? "Edit Referral" : "Add Referral"}
                     </button>
-                    
                     {user.referredBy && (
                       <button
                         onClick={() => handleRemoveReferral(user._id)}
@@ -886,7 +906,6 @@ const handleUpdateReferral = async () => {
                         Remove Referral
                       </button>
                     )}
-                    
                     <button
                       onClick={() => handleDeleteUser(user._id)}
                       disabled={loading}

@@ -1,7 +1,6 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../model/User');
-const Counter = require('../model/counter-model');
 const AWS = require('aws-sdk');
 const { v4: uuidv4 } = require('uuid');
 
@@ -24,12 +23,6 @@ const uploadProfilePicToS3 = async (file) => {
   const result = await s3.upload(params).promise();
   return result.Location;
 };
-
-// Helper function for sequential IDs
-async function getNextSequence(name) {
-  const counter = await Counter.findByIdAndUpdate(name, { $inc: { seq: 1 } }, { new: true, upsert: true });
-  return counter.seq + 1;
-}
 
 const signup = async (req, res, next) => {
   const { name, email, password, role, referralId, phone } = req.body;
@@ -60,11 +53,10 @@ const signup = async (req, res, next) => {
       user.profilePic = profilePicUrl;
     }
 
-    // Handle referral ID - improved logic
+    // Handle referral ID
     if (referralId && referralId.trim() !== '') {
       console.log('Looking for referrer with ID:', referralId);
       
-      // Look for referrer by customId or email
       const referrer = await User.findOne({
         $or: [
           { customId: referralId.trim() },
@@ -80,7 +72,6 @@ const signup = async (req, res, next) => {
         console.log('Referral successfully linked');
       } else {
         console.log('No valid referrer found, continuing without referral');
-        // Don't return error, just continue without referral
       }
     }
 
@@ -117,14 +108,12 @@ const signup = async (req, res, next) => {
   }
 };
 
-
-// Updated createUserByAdmin with college name
 const createUserByAdmin = async (req, res) => {
   if (!req.user || req.user.role !== 'admin') {
     return res.status(403).json({ message: 'Only admins can create users' });
   }
 
-  const { name, email, password, role, phone, collegeName } = req.body;
+  const { name, email, password, role, phone, collegeName, customId } = req.body;
 
   if (!['entrepreneur', 'investor', 'admin', 'employee', 'brand_ambassador'].includes(role)) {
     return res.status(400).json({ message: 'Invalid role' });
@@ -136,6 +125,14 @@ const createUserByAdmin = async (req, res) => {
       return res.status(400).json({ message: 'User already exists' });
     }
 
+    // Check if customId is already taken for employee or brand_ambassador
+    if ((role === 'employee' || role === 'brand_ambassador') && customId) {
+      const existingCustomId = await User.findOne({ customId });
+      if (existingCustomId) {
+        return res.status(400).json({ message: 'Custom ID is already in use' });
+      }
+    }
+
     const hashedPassword = await bcrypt.hash(password, 10);
     const user = new User({
       name,
@@ -143,21 +140,14 @@ const createUserByAdmin = async (req, res) => {
       password: hashedPassword,
       role,
       phone: phone || '',
-      collegeName: collegeName || '',
+      collegeName: role === 'employee' || role === 'brand_ambassador' ? collegeName : '',
+      customId: role === 'employee' || role === 'brand_ambassador' ? customId : null,
     });
 
     // Upload profile picture if provided
     if (req.file) {
       const profilePicUrl = await uploadProfilePicToS3(req.file);
       user.profilePic = profilePicUrl;
-    }
-
-    if (role === 'employee') {
-      const seq = await getNextSequence('employee');
-      user.customId = `EMP${seq}`;
-    } else if (role === 'brand_ambassador') {
-      const seq = await getNextSequence('brand_ambassador');
-      user.customId = `BA${seq}`;
     }
 
     await user.save();
@@ -177,7 +167,7 @@ const createUserByAdmin = async (req, res) => {
     });
   } catch (err) {
     console.error('Create user error:', err);
-    return res.status(500).json({ message: 'Server error' });
+    return res.status(500).json({ message: err.message || 'Server error' });
   }
 };
 
@@ -199,11 +189,6 @@ const staffLogin = async (req, res) => {
     const token = jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET_KEY, {
       expiresIn: '1h',
     });
-
-    // Clear any existing cookie
-    if (req.cookies['user_id']) {
-      res.clearCookie('user_id', { path: '/', httpOnly: true, sameSite: 'lax' });
-    }
 
     res.cookie('user_id', token, {
       path: '/',
@@ -237,7 +222,7 @@ const getMyReferrals = async (req, res) => {
       return res.status(403).json({ message: 'Only employees and brand ambassadors can view referrals' });
     }
 
-    const referredUsers = await User.find({ referredBy: req.user.id }).select('name email role createdAt');
+    const referredUsers = await User.find({ referredBy: req.user.id }).select('name email role createdAt customId');
 
     res.status(200).json({ referredUsers });
   } catch (err) {
@@ -259,11 +244,6 @@ const login = async (req, res, next) => {
       expiresIn: '1h',
     });
 
-    // Clear any existing cookie
-    if (req.cookies['user_id']) {
-      res.clearCookie('user_id', { path: '/', httpOnly: true, sameSite: 'lax' });
-    }
-
     res.cookie('user_id', token, {
       path: '/',
       expires: new Date(Date.now() + 1000 * 60 * 60),
@@ -273,7 +253,7 @@ const login = async (req, res, next) => {
 
     return res.status(200).json({
       message: 'Successfully logged in',
-      user: { id: user._id, email: user.email, role: user.role, name: user.name },
+      user: { id: user._id, email: user.email, role: user.role, name: user.name, customId: user.customId },
       token,
     });
   } catch (err) {
@@ -285,34 +265,24 @@ const login = async (req, res, next) => {
 const verifyToken = async (req, res, next) => {
   try {
     let token;
-    console.log('Request Headers:', req.headers);
-    console.log('Cookies:', req.cookies);
-
     const authHeader = req.headers.authorization;
     if (authHeader && authHeader.startsWith('Bearer ')) {
       token = authHeader.split(' ')[1];
-      console.log('Token from Authorization header:', token);
     } else {
       token = req.cookies['user_id'];
-      console.log('Token from cookie:', token);
     }
 
     if (!token) {
-      console.log('No token provided');
       return res.status(401).json({ message: 'No token provided' });
     }
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    console.log('Decoded JWT:', decoded);
-
-    const user = await User.findById(decoded.id).select('name email role');
+    const user = await User.findById(decoded.id).select('name email role customId');
     if (!user) {
-      console.log('User not found for ID:', decoded.id);
       return res.status(401).json({ message: 'User not found' });
     }
 
-    req.user = { id: user._id, role: user.role, email: user.email, name: user.name };
-    console.log('req.user set:', req.user);
+    req.user = { id: user._id, role: user.role, email: user.email, name: user.name, customId: user.customId };
     next();
   } catch (err) {
     console.error('Token verification error:', err.message);
@@ -328,6 +298,31 @@ const getUser = async (req, res, next) => {
   } catch (err) {
     console.error('Get user error:', err);
     return res.status(500).json({ message: 'Server error' });
+  }
+};
+
+const findUserByEmail = async (req, res) => {
+  try {
+    const { email } = req.params;
+    
+    if (!req.user || req.user.isBlocked) {
+      return res.status(403).json({ message: req.user ? 'Your account is blocked' : 'Authentication required' });
+    }
+    
+    if (req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'Only admins can search users by email' });
+    }
+
+    const user = await User.findOne({ email }).select('name email role _id customId referredBy isBlocked subscriptionActive investmentMade createdAt');
+    
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    res.status(200).json({ user });
+  } catch (err) {
+    console.error('Find user by email error:', err);
+    res.status(500).json({ message: 'Server error' });
   }
 };
 
@@ -373,5 +368,4 @@ const logout = async (req, res, next) => {
   }
 };
 
-
-module.exports = { signup, login, staffLogin,verifyToken, getUser, refreshToken, logout, createUserByAdmin, getMyReferrals };
+module.exports = { signup, login, staffLogin, verifyToken, getUser, refreshToken, logout, createUserByAdmin, findUserByEmail, getMyReferrals };

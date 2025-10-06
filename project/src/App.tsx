@@ -23,7 +23,7 @@ import PrivacyPolicy from './components/Home/PrivacyPolicy';
 import RefundPolicy from './components/Home/RefundPolicy';
 import TermsAndConditions from './components/Home/TermsAndConditions';
 import Contact from './components/Home/Contact';
-
+import AdminCreateProject from './components/Admin/AdminCreateProject';
 // Protected Route component
 const ProtectedRoute: React.FC<{
   children: React.ReactNode;
@@ -105,6 +105,7 @@ const AppRoutes: React.FC = () => {
         <Route path="/projects" element={<ProjectList />} />
         <Route path="/about" element={<AboutUs />} />
         <Route path="/contact" element={<Contact />} />
+        <Route path="/admin-create-project" element={<AdminCreateProject />} />
         <Route path="/privacy-policy" element={<PrivacyPolicy />} />
         <Route path="/refund-policy" element={<RefundPolicy />} />
         <Route path="/terms-and-conditions" element={<TermsAndConditions />} />

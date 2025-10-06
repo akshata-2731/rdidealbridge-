@@ -73,17 +73,21 @@ const projectSchema = new mongoose.Schema({
     type: Date,
     default: Date.now,
   },
+  isAdminProject: {
+    type: Boolean,
+    default: false,
+  },
   evaluationScore: {
     type: Number,
     min: 0,
     max: 100,
   },
-  images: {
-    type: [String], // Cloudinary URLs for images
-    default: [],
+  coverPhoto: {
+    type: String, // S3 URL for the cover image
+    default: null,
   },
   documents: {
-    type: [String], // Cloudinary URLs for PDFs/DOCX
+    type: [String], // S3 URLs for PDFs/DOCX
     default: [],
   },
   videos: {

@@ -20,7 +20,7 @@ const ProjectList: React.FC = () => {
           return;
         }
 
-        const response = await axios.get('http://localhost:5000/api/projects', {
+        const response = await axios.get('https://rdidealbridge.com/api/projects', {
           headers: { Authorization: `Bearer ${token}` },
           withCredentials: true,
         });
@@ -36,13 +36,11 @@ const ProjectList: React.FC = () => {
     fetchProjects();
   }, [token]);
 
-  // extract unique industries for dropdown
   const industries = useMemo(() => {
     const unique = Array.from(new Set(projects.map((p) => p.industry))).filter(Boolean);
     return ['All', ...unique];
   }, [projects]);
 
-  // filter projects by industry
   const filteredProjects = useMemo(() => {
     if (selectedIndustry === 'All') return projects;
     return projects.filter((p) => p.industry === selectedIndustry);
@@ -77,7 +75,6 @@ const ProjectList: React.FC = () => {
           Discover innovative ideas from entrepreneurs and investors around the world
         </p>
 
-        {/* Industry Filter */}
         <div className="mb-8">
           <label htmlFor="industry" className="mr-3 font-medium text-gray-700">
             Filter by Industry:
@@ -96,7 +93,6 @@ const ProjectList: React.FC = () => {
           </select>
         </div>
 
-        {/* Project Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {filteredProjects.length > 0 ? (
             filteredProjects.map((project) => (
@@ -104,12 +100,19 @@ const ProjectList: React.FC = () => {
                 key={project._id}
                 className="bg-white rounded-2xl shadow-md border border-gray-200 overflow-hidden hover:shadow-lg transition-shadow duration-300"
               >
-                {/* Thumbnail */}
-                <div className="h-40 bg-gradient-to-r from-blue-500 to-indigo-600 flex items-center justify-center text-white text-lg font-bold">
-                  {project.title.slice(0, 1)}
-                </div>
+                {/* Cover Photo */}
+                {project.coverPhoto ? (
+                  <img
+                    src={project.coverPhoto}
+                    alt={project.title}
+                    className="h-40 w-full object-cover"
+                  />
+                ) : (
+                  <div className="h-40 bg-gradient-to-r from-blue-500 to-indigo-600 flex items-center justify-center text-white text-lg font-bold">
+                    {project.title.slice(0, 1)}
+                  </div>
+                )}
 
-                {/* Content */}
                 <div className="p-6">
                   <h3 className="text-xl font-semibold text-gray-900 line-clamp-1">
                     {project.title}
@@ -118,11 +121,10 @@ const ProjectList: React.FC = () => {
                     {project.shortDescription}
                   </p>
 
-                  {/* Metadata */}
                   <div className="mt-4 flex flex-col gap-2 text-sm text-gray-700">
                     <div className="flex items-center gap-2">
                       <User size={16} className="text-gray-500" />
-                      <span>{project.founder || 'Unknown Founder'}</span>
+                      <span>{project.creator?.name || 'Unknown Founder'}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <MapPin size={16} className="text-gray-500" />
@@ -139,12 +141,11 @@ const ProjectList: React.FC = () => {
                     <div className="flex items-center gap-2">
                       <DollarSign size={16} className="text-gray-500" />
                       <span>
-                        {project.fundingGoal ? `$${project.fundingGoal}` : 'N/A'} goal
+                        {project.fundingAsk ? `$${project.fundingAsk}` : 'N/A'} goal
                       </span>
                     </div>
                   </div>
 
-                  {/* Tags */}
                   <div className="mt-4 flex flex-wrap gap-2">
                     <span className="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-xs font-medium">
                       {project.industry}
@@ -154,7 +155,6 @@ const ProjectList: React.FC = () => {
                     </span>
                   </div>
 
-                  {/* CTA */}
                   <Link
                     to={`/project/${project._id}`}
                     className="mt-6 block w-full text-center bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition-colors duration-200"
