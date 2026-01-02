@@ -2,10 +2,16 @@ export interface User {
   id: string;
   email: string;
   name: string;
-  role: 'entrepreneur' | 'investor';
+  role: 'entrepreneur' | 'investor' | 'admin' | 'employee' | 'brand_ambassador';
   subscriptionStatus: 'active' | 'inactive' | 'pending';
   registrationDate: string;
+
+  // add these lines
+  subscriptionActive?: boolean;
+  subscriptionEnd?: string | null;
+  customId?: string;
 }
+
 
 export interface Project {
   id: string;

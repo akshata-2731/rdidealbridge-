@@ -4,6 +4,9 @@ import axios from 'axios';
 import { Calendar, MapPin, User, DollarSign } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 
+const API_BASE =
+  import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
+
 const ProjectList: React.FC = () => {
   const [projects, setProjects] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -20,7 +23,7 @@ const ProjectList: React.FC = () => {
           return;
         }
 
-        const response = await axios.get('https://rdidealbridge.com/api/projects', {
+        const response = await axios.get(`${API_BASE}/projects`, {
           headers: { Authorization: `Bearer ${token}` },
           withCredentials: true,
         });
@@ -37,7 +40,9 @@ const ProjectList: React.FC = () => {
   }, [token]);
 
   const industries = useMemo(() => {
-    const unique = Array.from(new Set(projects.map((p) => p.industry))).filter(Boolean);
+    const unique = Array.from(
+      new Set(projects.map((p) => p.industry)),
+    ).filter(Boolean);
     return ['All', ...unique];
   }, [projects]);
 
@@ -49,7 +54,7 @@ const ProjectList: React.FC = () => {
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" />
       </div>
     );
   }
@@ -70,13 +75,19 @@ const ProjectList: React.FC = () => {
   return (
     <div className="min-h-screen bg-gray-50 py-10">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <h1 className="text-3xl font-extrabold text-gray-900 mb-2">Explore Projects</h1>
+        <h1 className="text-3xl font-extrabold text-gray-900 mb-2">
+          Explore Projects
+        </h1>
         <p className="text-gray-600 mb-6">
-          Discover innovative ideas from entrepreneurs and investors around the world
+          Discover innovative ideas from entrepreneurs and investors around the
+          world
         </p>
 
         <div className="mb-8">
-          <label htmlFor="industry" className="mr-3 font-medium text-gray-700">
+          <label
+            htmlFor="industry"
+            className="mr-3 font-medium text-gray-700"
+          >
             Filter by Industry:
           </label>
           <select
@@ -100,7 +111,6 @@ const ProjectList: React.FC = () => {
                 key={project._id}
                 className="bg-white rounded-2xl shadow-md border border-gray-200 overflow-hidden hover:shadow-lg transition-shadow duration-300"
               >
-                {/* Cover Photo */}
                 {project.coverPhoto ? (
                   <img
                     src={project.coverPhoto}
@@ -134,14 +144,19 @@ const ProjectList: React.FC = () => {
                       <Calendar size={16} className="text-gray-500" />
                       <span>
                         {project.createdAt
-                          ? new Date(project.createdAt).toLocaleDateString()
+                          ? new Date(
+                              project.createdAt,
+                            ).toLocaleDateString()
                           : 'Recently added'}
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
                       <DollarSign size={16} className="text-gray-500" />
                       <span>
-                        {project.fundingAsk ? `$${project.fundingAsk}` : 'N/A'} goal
+                        {project.fundingAsk
+                          ? `₹${project.fundingAsk}`
+                          : 'N/A'}{' '}
+                        goal
                       </span>
                     </div>
                   </div>
@@ -165,7 +180,9 @@ const ProjectList: React.FC = () => {
               </div>
             ))
           ) : (
-            <p className="text-gray-600">No projects found in this industry.</p>
+            <p className="text-gray-600">
+              No projects found in this industry.
+            </p>
           )}
         </div>
       </div>

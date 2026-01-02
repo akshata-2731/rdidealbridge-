@@ -32,7 +32,7 @@ const Contact: React.FC = () => {
           <h2 className="text-xl font-semibold text-gray-700">Contact Details</h2>
           <div className="flex items-center space-x-3 text-gray-600">
             <Linkedin className="w-5 h-5 text-blue-600" />
-            <a href="https://linkedin.com/r-d-ideal-bridge/" target="_blank" rel="noopener noreferrer">
+            <a href="https://www.linkedin.com/company/r-d-ideal-bridge/" target="_blank" rel="noopener noreferrer">
               Linkedin-in
             </a>
           </div>
@@ -42,12 +42,12 @@ const Contact: React.FC = () => {
               X-Twitter
             </a>
           </div>
-          <div className="flex items-start space-x-3 text-gray-600">
-            <MapPin className="w-5 h-5 text-red-500 mt-1" />
-            <p>
-              Visakhapatnam
-            </p>
-          </div>
+  <div className="flex items-start space-x-3 text-gray-600">
+  <MapPin className="w-5 h-5 text-red-500 mt-1" />
+  <p>
+    49-52-5/4, 4th Floor, Shantipuram, Sankarmattam Road, Near Dwaraka Nagar, Diamond Park, Visakhapatnam - 16
+  </p>
+</div>
           <div className="flex items-center space-x-3 text-gray-600">
             <Mail className="w-5 h-5 text-purple-600" />
             <a href="mailto:info@rdidealbridge.com">info@rdidealbridge.com</a>
@@ -57,18 +57,17 @@ const Contact: React.FC = () => {
             <span>+91 7331147054 (Mon–Fri, 10 AM – 6 PM IST)</span>
           </div>
 
-          {/* Google Map */}
-          <div className="mt-6">
-            <iframe
-              title="Location Map"
-  src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d4224.0!2d83.298283!3d17.706403!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3a394b5c3e1f0b0f%3A0xabcdef1234567890!2sPoorna%20Market%2C%20Visakhapatnam%2C%20Andhra%20Pradesh%2C%20India!5e0!3m2!1sen!2sin!4v1699999999999!5m2!1sen!2sin"
-              width="100%"
-              height="250"
-              allowFullScreen
-              loading="lazy"
-              className="rounded-lg border"
-            ></iframe>
-          </div>
+<div className="mt-6">
+  <iframe
+    title="Location Map"
+    src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3806.736876673415!2d83.31270877512774!3d17.728471783405465!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3a39436df6ab1b0d%3A0x6d3720d3b1c45f8a!2s49-52-5%2F4%2C%20Shantipuram%2C%20Dwaraka%20Nagar%2C%20Visakhapatnam%2C%20Andhra%20Pradesh%20530016!5e0!3m2!1sen!2sin!4v1731780300000!5m2!1sen!2sin"
+    width="100%"
+    height="250"
+    allowFullScreen
+    loading="lazy"
+    className="rounded-lg border"
+  ></iframe>
+</div>
         </div>
 
         {/* Right Section - Contact Form */}

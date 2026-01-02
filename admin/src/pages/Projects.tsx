@@ -1,8 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Filter, Eye, CheckCircle, XCircle, Clock } from 'lucide-react';
+import { Eye, CheckCircle, XCircle, Clock } from 'lucide-react';
 import axios from 'axios';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
+
+const API_BASE =
+  import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
 
 interface Project {
   _id: string;
@@ -32,7 +35,7 @@ const Projects: React.FC = () => {
 
     const fetchProjects = async () => {
       try {
-        const res = await axios.get('https://rdidealbridge.com/api/admin/projects', {
+        const res = await axios.get(`${API_BASE}/admin/projects`, {
           headers: { Authorization: `Bearer ${token}` },
           params: { search: searchTerm, industry: filterIndustry, status: filterStatus },
         });
@@ -45,21 +48,31 @@ const Projects: React.FC = () => {
     fetchProjects();
   }, [isAuthenticated, token, user, navigate, searchTerm, filterIndustry, filterStatus]);
 
-  const filteredProjects = projects.filter(project => {
+  const filteredProjects = projects.filter((project) => {
     const matchesSearch =
       project.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
       project.creator.name.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesIndustry = filterIndustry === 'all' || project.industry === filterIndustry;
-    const matchesStatus = filterStatus === 'all' || project.status === filterStatus;
+    const matchesIndustry =
+      filterIndustry === 'all' || project.industry === filterIndustry;
+    const matchesStatus =
+      filterStatus === 'all' || project.status === filterStatus;
     return matchesSearch && matchesIndustry && matchesStatus;
   });
 
   const handleApprove = async (projectId: string) => {
     try {
-      await axios.put(`https://rdidealbridge.com/api/projects/${projectId}/publish`, {}, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      setProjects(projects.map(p => p._id === projectId ? { ...p, status: 'approved' } : p));
+      await axios.put(
+        `${API_BASE}/projects/${projectId}/publish`,
+        {},
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        },
+      );
+      setProjects((prev) =>
+        prev.map((p) =>
+          p._id === projectId ? { ...p, status: 'approved' } : p,
+        ),
+      );
     } catch (err) {
       console.error('Error approving project:', err);
     }
@@ -67,10 +80,18 @@ const Projects: React.FC = () => {
 
   const handleReject = async (projectId: string) => {
     try {
-      await axios.put(`https://rdidealbridge.com/api/projects/${projectId}/reject`, {}, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      setProjects(projects.map(p => p._id === projectId ? { ...p, status: 'rejected' } : p));
+      await axios.put(
+        `${API_BASE}/projects/${projectId}/reject`,
+        {},
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        },
+      );
+      setProjects((prev) =>
+        prev.map((p) =>
+          p._id === projectId ? { ...p, status: 'rejected' } : p,
+        ),
+      );
     } catch (err) {
       console.error('Error rejecting project:', err);
     }
@@ -100,21 +121,27 @@ const Projects: React.FC = () => {
           <Clock className="w-8 h-8 text-yellow-600" />
           <div className="ml-3">
             <p className="text-sm text-gray-600">Pending</p>
-            <p className="text-2xl font-bold">{projects.filter(p => p.status === 'pending').length}</p>
+            <p className="text-2xl font-bold">
+              {projects.filter((p) => p.status === 'pending').length}
+            </p>
           </div>
         </div>
         <div className="bg-white p-4 rounded-lg shadow flex items-center">
           <CheckCircle className="w-8 h-8 text-green-600" />
           <div className="ml-3">
             <p className="text-sm text-gray-600">Approved</p>
-            <p className="text-2xl font-bold">{projects.filter(p => p.status === 'approved').length}</p>
+            <p className="text-2xl font-bold">
+              {projects.filter((p) => p.status === 'approved').length}
+            </p>
           </div>
         </div>
         <div className="bg-white p-4 rounded-lg shadow flex items-center">
           <XCircle className="w-8 h-8 text-red-600" />
           <div className="ml-3">
             <p className="text-sm text-gray-600">Rejected</p>
-            <p className="text-2xl font-bold">{projects.filter(p => p.status === 'rejected').length}</p>
+            <p className="text-2xl font-bold">
+              {projects.filter((p) => p.status === 'rejected').length}
+            </p>
           </div>
         </div>
       </div>
@@ -159,11 +186,21 @@ const Projects: React.FC = () => {
         <table className="min-w-full">
           <thead className="bg-gray-50">
             <tr>
-              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500">Project</th>
-              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500">Entrepreneur</th>
-              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500">Industry</th>
-              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500">Status</th>
-              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500">Actions</th>
+              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500">
+                Project
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500">
+                Entrepreneur
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500">
+                Industry
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500">
+                Status
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500">
+                Actions
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y">
@@ -173,7 +210,11 @@ const Projects: React.FC = () => {
                 <td className="px-6 py-4">{p.creator?.name}</td>
                 <td className="px-6 py-4">{p.industry}</td>
                 <td className="px-6 py-4">
-                  <span className={`px-2 py-1 rounded-full text-xs ${getStatusBadge(p.status)}`}>
+                  <span
+                    className={`px-2 py-1 rounded-full text-xs ${getStatusBadge(
+                      p.status,
+                    )}`}
+                  >
                     {p.status}
                   </span>
                 </td>
@@ -183,10 +224,16 @@ const Projects: React.FC = () => {
                   </button>
                   {p.status === 'pending' && (
                     <>
-                      <button onClick={() => handleApprove(p._id)} className="text-green-600 hover:text-green-900">
+                      <button
+                        onClick={() => handleApprove(p._id)}
+                        className="text-green-600 hover:text-green-900"
+                      >
                         <CheckCircle className="w-4 h-4" />
                       </button>
-                      <button onClick={() => handleReject(p._id)} className="text-red-600 hover:text-red-900">
+                      <button
+                        onClick={() => handleReject(p._id)}
+                        className="text-red-600 hover:text-red-900"
+                      >
                         <XCircle className="w-4 h-4" />
                       </button>
                     </>
